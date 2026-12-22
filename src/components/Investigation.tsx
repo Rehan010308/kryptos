@@ -51,9 +51,9 @@ export function StageRail({ team, active }: { team: TeamState | null; active?: n
                     className={cx(
                       'flex h-8 w-8 items-center justify-center rounded-full border font-mono text-[0.68rem] tabular-nums transition-all duration-300',
                       done
-                        ? 'border-signal bg-signal text-void shadow-[0_0_22px_-4px_rgba(195,206,221,0.6)]'
+                        ? 'border-gold bg-gold text-void shadow-[0_0_22px_-5px_var(--color-gold-glow)]'
                         : here
-                          ? 'border-paper text-paper'
+                          ? 'border-signal text-signal-soft'
                           : open
                             ? 'border-ash/55 text-ash'
                             : 'border-line text-ash-dim',
@@ -61,7 +61,7 @@ export function StageRail({ team, active }: { team: TeamState | null; active?: n
                   >
                     {done ? <Check size={13} strokeWidth={3} /> : open ? String(s).padStart(2, '0') : <Lock size={11} />}
                   </span>
-                  {s < 5 && <span className={cx('h-5 w-px', done ? 'bg-signal/70' : 'bg-line')} />}
+                  {s < 5 && <span className={cx('h-5 w-px', done ? 'bg-gold/60' : 'bg-line')} />}
                 </span>
                 <span
                   className={cx(
@@ -94,8 +94,8 @@ export function Objective({ team, stage, className }: { team: TeamState | null; 
       <h2 className="mt-3 font-display text-[1.35rem] leading-tight tracking-[0.015em]">{STAGE_TITLES[stage]}</h2>
       <p className="mt-2 text-sm text-ash">{STAGE_BRIEFS[stage]}</p>
       {done && (
-        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-signal/40 bg-signal/10 px-3 py-1 font-mono text-[0.68rem] text-paper">
-          <Check size={12} strokeWidth={3} className="text-signal" /> SOLVED
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 font-mono text-[0.68rem] text-gold">
+          <Check size={12} strokeWidth={3} className="text-gold" /> SOLVED
         </div>
       )}
     </section>
@@ -117,7 +117,7 @@ export function EvidenceBoard({ team, className, compact = false }: { team: Team
   const stages = [1, 3, 4, 5];
   const labels: Record<number, string> = {
     1: 'From the bridge',
-    3: 'From the slips',
+    3: 'From the laptop',
     4: 'From the circle',
     5: 'The confession',
   };
@@ -129,7 +129,7 @@ export function EvidenceBoard({ team, className, compact = false }: { team: Team
           <Sigil className="h-4 w-4" glow={false} />
           <h2 className="text-sm font-bold tracking-tight">Evidence board</h2>
         </div>
-        <span className="font-mono text-[0.68rem] text-ash">
+        <span className={cx('font-mono text-[0.68rem]', frags.length ? 'text-gold' : 'text-ash')}>
           {frags.length ? `${frags.length} recovered` : 'nothing yet'}
         </span>
       </header>
@@ -147,7 +147,7 @@ export function EvidenceBoard({ team, className, compact = false }: { team: Team
           return (
             <div key={s} data-stage={s}>
               <div className="mb-2 flex items-center gap-2">
-                <span className={cx('font-mono text-[0.66rem] tracking-[0.18em]', solved ? 'accent-text' : 'text-ash-dim')}>
+                <span className={cx('font-mono text-[0.66rem] tracking-[0.18em]', solved ? 'text-gold' : 'text-ash-dim')}>
                   {String(s).padStart(2, '0')}
                 </span>
                 <span className={cx('text-[0.78rem] font-semibold', solved ? 'text-paper' : 'text-ash-dim')}>{labels[s]}</span>

@@ -14,7 +14,7 @@ export function Sigil({ className, strokeWidth = 5, glow = false, title }: { cla
   return (
     <svg
       viewBox="0 0 100 100"
-      className={cx('text-signal', glow && 'drop-shadow-[0_0_14px_rgba(195,206,221,0.45)]', className)}
+      className={cx('text-signal', glow && 'drop-shadow-[0_0_14px_rgba(224,31,61,0.5)]', className)}
       role={title ? 'img' : undefined}
       aria-hidden={title ? undefined : true}
       aria-label={title}
@@ -141,9 +141,9 @@ export function RelicStill({ className }: { className?: string }) {
           </radialGradient>
         </defs>
         <g>
-          <polygon points="100,18 168,58 168,142 100,182 32,142 32,58" fill="url(#relic-core)" stroke="#c3cedd" strokeWidth="1" strokeOpacity="0.55" />
-          <polygon points="100,52 142,76 142,124 100,148 58,124 58,76" fill="none" stroke="#c3cedd" strokeWidth="0.8" strokeOpacity="0.32" />
-          <path d="M100 18 L100 52 M32 58 L58 76 M168 58 L142 76 M32 142 L58 124 M168 142 L142 124 M100 182 L100 148" stroke="#c3cedd" strokeWidth="0.7" strokeOpacity="0.25" />
+          <polygon points="100,18 168,58 168,142 100,182 32,142 32,58" fill="url(#relic-core)" stroke="#e01f3d" strokeWidth="1" strokeOpacity="0.55" />
+          <polygon points="100,52 142,76 142,124 100,148 58,124 58,76" fill="none" stroke="#e01f3d" strokeWidth="0.8" strokeOpacity="0.32" />
+          <path d="M100 18 L100 52 M32 58 L58 76 M168 58 L142 76 M32 142 L58 124 M168 142 L142 124 M100 182 L100 148" stroke="#e01f3d" strokeWidth="0.7" strokeOpacity="0.25" />
         </g>
       </svg>
     </div>

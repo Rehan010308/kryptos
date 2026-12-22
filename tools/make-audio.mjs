@@ -182,7 +182,7 @@ function chime(at, { gain = 0.05, root = 784 } = {}) {
 /* Every one of these lines up with something the picture actually does.      */
 
 // trackpad clicks, mirroring CLICKS in scene.html
-const MOUSE = [30.9, 34.4, 38.2, 40.0, 43.8, 45.6, 49.4, 51.2, 55.0, 57.0, 68.6, 71.2, 84.0, 84.26, 103.2];
+const MOUSE = [4.3, 7.2, 30.9, 34.4, 38.2, 40.0, 43.8, 45.6, 49.4, 51.2, 55.0, 57.0, 68.6, 71.2, 84.0, 84.26, 103.2];
 MOUSE.forEach((t, i) => {
   tick(t, { gain: 0.082, decay: 0.0085, tone: 1200 + (i % 3) * 180, noise: 0.78, pan: rr(-0.2, 0.2) });
   tick(t + 0.055, { gain: 0.042, decay: 0.006, tone: 980, noise: 0.82 });

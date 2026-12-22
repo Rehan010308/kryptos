@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree, type RootState } from '@react-three/fiber';
 import * as THREE from 'three';
 
-const SIGNAL = '#c3cedd';
+const SIGNAL = '#e01f3d';
 
 /**
  * THE RELIC.

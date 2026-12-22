@@ -24,11 +24,11 @@ export interface Speaker {
   /** Portrait in /public/speakers/. */
   photo: string;
   /**
-   * An archive slip the Curator pinned to this card. Exactly one speaker
-   * carries one. It is deliberately presented as a catalogue annotation: it
-   * is never labelled as part of a puzzle.
+   * The archive's accession code for this talk. Seven of them were filed by
+   * the events team and read like accession codes. One was filed by the
+   * Curator, who does not file things in English. Nothing marks which.
    */
-  slip?: { mark: string; text: string };
+  ref: string;
 }
 
 export const config = {
@@ -74,6 +74,7 @@ export const config = {
       year: 2009,
       topic: 'Leadership',
       photo: 'speakers/simon-sinek.jpg',
+      ref: 'TX-09-0114',
     },
     {
       id: 'speaker-2',
@@ -84,6 +85,7 @@ export const config = {
       year: 2010,
       topic: 'Connection',
       photo: 'speakers/brene-brown.jpg',
+      ref: 'TX-10-0231',
     },
     {
       id: 'speaker-3',
@@ -94,6 +96,7 @@ export const config = {
       year: 2006,
       topic: 'Creativity',
       photo: 'speakers/ken-robinson.jpg',
+      ref: 'TD-06-0007',
     },
     {
       id: 'speaker-4',
@@ -104,6 +107,7 @@ export const config = {
       year: 2012,
       topic: 'Psychology',
       photo: 'speakers/amy-cuddy.jpg',
+      ref: 'TG-12-0486',
     },
     {
       id: 'speaker-5',
@@ -114,6 +118,7 @@ export const config = {
       year: 2009,
       topic: 'Interfaces',
       photo: 'speakers/pranav-mistry.jpg',
+      ref: 'TI-09-0092',
     },
     {
       id: 'speaker-6',
@@ -124,6 +129,7 @@ export const config = {
       year: 2008,
       topic: 'Neuroscience',
       photo: 'speakers/jill-bolte-taylor.jpg',
+      ref: 'TD-08-0051',
     },
     {
       id: 'speaker-7',
@@ -134,6 +140,7 @@ export const config = {
       year: 2016,
       topic: 'Behaviour',
       photo: 'speakers/tim-urban.jpg',
+      ref: 'TD-16-0620',
     },
     {
       id: 'speaker-8',
@@ -144,7 +151,7 @@ export const config = {
       year: 2013,
       topic: 'Sound',
       photo: 'speakers/julian-treasure.jpg',
-      slip: { mark: 'Φ IV', text: 'KHGCW' },
+      ref: 'KHGCW',
     },
   ] as Speaker[],
 
@@ -167,7 +174,7 @@ export const asset = (p: string) => `${import.meta.env.BASE_URL}${p.replace(/^\/
 export const STAGE_TITLES: Record<number, string> = {
   1: 'THE BRIDGE AT MIDNIGHT',
   2: "THE CURATOR'S RECORDING",
-  3: 'THE FOUR SLIPS',
+  3: 'WHAT THE CURATOR WROTE',
   4: 'THE SPEAKER WHO NEVER SPOKE',
   5: "THE CURATOR'S CONFESSION",
 };
@@ -176,7 +183,7 @@ export const STAGE_TITLES: Record<number, string> = {
 export const STAGE_BRIEFS: Record<number, string> = {
   1: 'Four speakers, one lantern, and a bridge that collects its toll in minutes.',
   2: 'Two minutes recovered from the Curator’s laptop. Nothing on that screen is an accident, and nothing on it is complete.',
-  3: 'Four pieces of one sentence, left in four different places. None of them means anything alone.',
+  3: 'Nothing on that laptop is named in English. The Curator says that is not carelessness.',
   4: 'Our lineup has a seat nobody filled, and the recording already showed you how to reach it.',
   5: 'A word, and the exact moment it existed. Both are already in your hands.',
 };

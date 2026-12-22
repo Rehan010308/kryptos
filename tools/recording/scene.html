@@ -44,8 +44,9 @@
    the same 0.45 s ease. Nothing cuts, nothing zooms, nothing appears without
    the cursor having gone there first.
 
-   THREE of the Curator's four slips pass through this recording. The fourth
-   has never been on this laptop — it is pinned to a speaker card on the site.
+   Three things on this laptop are not named in English: a wireless network,
+   a file, and the machine itself. None of them is presented as a clue. The
+   fourth is an accession code in the site's own speaker archive.
    ========================================================================= */
 const W = 1920, H = 1080, FPS = 30, TOTAL = 3600;
 const cv = document.getElementById('c');
@@ -62,10 +63,14 @@ const EMBER = '#c8372a';
 const INK = '#07070a';
 const PAPER = '#eceef2';
 
-/* The three slips that live on this laptop. */
-const SLIP_I = 'XAFV LZW';
-const SLIP_II = 'KHWSCWJ';
-const SLIP_III = 'OZG FWNWJ';
+/*
+ * Three things on this laptop are not named in English. None of them is
+ * presented as a puzzle: they are a wireless network, a file, and the machine
+ * itself. The fourth is an accession code in the site's own speaker archive.
+ */
+const NETWORK = 'XAFV LZW';      // the network the laptop is joined to
+const CLIP = 'KHWSCWJ';          // a file in the closing-talk folder
+const HOSTNAME = 'OZG-FWNWJ';    // what the machine calls itself
 
 /* ---------------------------------------------------------------- helpers */
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -176,6 +181,47 @@ function menuBar(t) {
   const mins = 41 + Math.floor(t / 60);
   text(`23:${String(mins).padStart(2, '0')}`, W - 30, 23, { font: SANS, size: 15, color: '#9aa0aa', align: 'right' });
   text('100%', W - 104, 23, { font: SANS, size: 15, color: '#6f7480', align: 'right' });
+
+  // The wireless menu, open for five seconds early on while the machine
+  // reconnects. The network it is joined to is simply the network it is
+  // joined to: nothing frames it as anything else.
+  wifiIcon(W - 196, 17, 0.75);
+  const wifi = window01(t, 4.3, 7.2, 0.28);
+  if (wifi <= 0) return;
+  g.save();
+  g.globalAlpha = wifi;
+  const mx = W - 404, my = 40, mw = 340, mh = 192;
+  fillRR(mx, my, mw, mh, 12, 'rgba(22,16,24,0.97)');
+  strokeRR(mx, my, mw, mh, 12, 'rgba(246,239,232,0.1)');
+  text('Wi-Fi', mx + 20, my + 32, { font: SANS, size: 15, color: '#9aa0aa' });
+  text('On', mx + mw - 20, my + 32, { font: SANS, size: 15, color: '#6f7480', align: 'right' });
+  g.fillStyle = 'rgba(246,239,232,0.08)';
+  g.fillRect(mx + 16, my + 46, mw - 32, 1);
+  const nets = [[NETWORK, true], ['venue-guest', false], ['BT-9KJ2TQ', false], ['eduroam', false]];
+  nets.forEach((net, i) => {
+    const name = net[0], joined = net[1];
+    const ny = my + 78 + i * 30;
+    if (joined) fillRR(mx + 12, ny - 18, mw - 24, 28, 7, 'rgba(246,239,232,0.07)');
+    if (joined) text('\u2713', mx + 24, ny, { font: SANS, size: 15, color: '#eceef2' });
+    text(name, mx + 50, ny, { font: SANS, size: 15, color: joined ? '#eceef2' : '#8b8f99' });
+    wifiIcon(mx + mw - 30, ny - 5, joined ? 1 : 0.45);
+  });
+  g.restore();
+}
+
+/** The three-arc wireless glyph, used in the bar and in the menu. */
+function wifiIcon(cx, cy, alpha) {
+  g.save();
+  g.globalAlpha = alpha;
+  g.strokeStyle = '#cfd3da';
+  g.lineWidth = 1.8;
+  for (let i = 1; i <= 3; i++) {
+    g.beginPath();
+    g.arc(cx, cy + 6, i * 4, Math.PI * 1.25, Math.PI * 1.75);
+    g.stroke();
+  }
+  g.beginPath(); g.arc(cx, cy + 6, 1.2, 0, Math.PI * 2); g.fillStyle = '#cfd3da'; g.fill();
+  g.restore();
 }
 
 /* --------------------------------------------------------------- REC badge */
@@ -209,9 +255,8 @@ function stickyNote(a) {
   g.shadowColor = 'transparent';
   g.fillStyle = 'rgba(0,0,0,0.10)';
   g.beginPath(); g.moveTo(262, 174); g.lineTo(262, 212); g.lineTo(224, 212); g.closePath(); g.fill();
-  text('Φ I — IV', 22, 50, { font: SERIF, size: 34, weight: 600, color: '#1a1706', spacing: 2 });
-  const lines = ['in that order.', 'every letter', 'walks back', 'what the', 'bridge took.'];
-  lines.forEach((l, i) => text(l, 22, 88 + i * 26, { size: 20, weight: 600, color: '#2a2409' }));
+  const lines = ['nothing i write', 'ever arrives', 'on time.', '', 'everything is', 'eighteen minutes', 'late.'];
+  lines.forEach((l, i) => text(l, 22, 46 + i * 26, { size: 20, weight: 600, color: '#2a2409' }));
   g.restore();
 }
 
@@ -497,7 +542,7 @@ function drawSpeakersPage(x, y, w, h, t) {
 }
 
 /* ================================================================ SCENE 4 */
-/* 0:57-1:12 the notes window — slip Φ I is typed, read, and deleted        */
+/* 0:57-1:12 the notes window: a reminder about the wireless, then deleted  */
 const NOTE = { x: 420, y: 250, w: 1080, h: 520 };
 function notesApp(t) {
   openWindow(t, 56.8, 71.4, () => {
@@ -508,36 +553,42 @@ function notesApp(t) {
       g.fillStyle = 'rgba(255,255,255,0.07)';
       g.fillRect(bx + 48, by + 88, bw - 96, 1);
 
-      // the mark is written first, then the slip, then both are deleted
-      const markShown = t >= 58.2 ? Math.floor(clamp((t - 58.2) / 0.9, 0, 1) * 3) : 0;
-      let shown = t >= 59.6 ? Math.floor(clamp((t - 59.6) / 2.2, 0, 1) * SLIP_I.length) : 0;
-      let mShown = markShown;
+      /*
+       * A note to self about the wireless, written and then thought better
+       * of. It is the only place the network name is set large, and it is on
+       * screen for eight seconds before it is deleted.
+       */
+      const label = 'wifi again: ';
+      const lShown = t >= 58.2 ? Math.floor(clamp((t - 58.2) / 1.1, 0, 1) * label.length) : 0;
+      let shown = t >= 59.8 ? Math.floor(clamp((t - 59.8) / 2.2, 0, 1) * NETWORK.length) : 0;
+      let lab = label.slice(0, lShown);
       if (t >= 68.6) {
         const d = clamp((t - 68.6) / 1.4, 0, 1);
-        shown = Math.floor(SLIP_I.length * (1 - Math.min(1, d * 1.6)));
-        mShown = Math.floor(3 * (1 - clamp((d - 0.6) / 0.4, 0, 1)));
+        shown = Math.floor(NETWORK.length * (1 - Math.min(1, d * 1.6)));
+        lab = label.slice(0, Math.floor(label.length * (1 - clamp((d - 0.6) / 0.4, 0, 1))));
       }
-      const mark = 'Φ I'.slice(0, mShown);
-      const body = SLIP_I.slice(0, shown);
-      text(mark, bx + 48, by + 180, { font: SERIF, size: 52, weight: 500, color: MET, spacing: 3 });
-      text(body, bx + 150, by + 180, { size: 48, weight: 500, color: PAPER, spacing: 4 });
+      const body = NETWORK.slice(0, shown);
+      g.font = `400 38px ${SANS}`;
+      const labW = g.measureText(lab).width;
+      text(lab, bx + 48, by + 180, { font: SANS, size: 38, weight: 400, color: '#8b8f99' });
+      text(body, bx + 56 + labW, by + 180, { size: 42, weight: 500, color: PAPER, spacing: 4 });
 
       // caret, parked after whatever has been typed
-      g.font = `500 48px ${MONO}`;
+      g.font = `500 42px ${MONO}`;
       const wdt = [...body].reduce((n, ch) => n + g.measureText(ch).width + 4, 0);
-      if ((Math.floor(t * 1.6) % 2) === 0 || (t > 59.6 && t < 62)) {
+      if ((Math.floor(t * 1.6) % 2) === 0 || (t > 59.8 && t < 62.2)) {
         g.fillStyle = MET;
-        g.fillRect(bx + 152 + wdt, by + 144, 4, 48);
+        g.fillRect(bx + 60 + labW + wdt, by + 146, 4, 42);
       }
       if (t >= 63 && t < 68.4) {
-        text('one of four', bx + 48, by + 268, { font: SANS, size: 17, color: '#4e525b' });
+        text('keeps dropping out', bx + 48, by + 258, { font: SANS, size: 17, color: '#4e525b' });
       }
     }, { titleRight: 'autosaved' });
   });
 }
 
 /* ================================================================ SCENE 5 */
-/* 1:12-1:44 the folder, the redacted page that still carries slip Φ II     */
+/* 1:12-1:44 the folder: five files, one of which is not named in English   */
 const FIND = { x: 300, y: 180, w: 1320, h: 720 };
 function finderApp(t) {
   openWindow(t, 72.0, 103.4, () => {
@@ -554,7 +605,9 @@ function finderApp(t) {
       });
       text('ideas / closing-talk', bx + 300, by + 56, { font: SANS, size: 18, color: '#8b8f99' });
 
-      const files = [['final_talk.txt', '2 KB'], ['notes_draft.txt', '6 KB'], ['stage_plan.pdf', '1.1 MB'], ['red_circle.png', '420 KB']];
+      // five files, one of which is not named in English, given no more
+      // weight than the four around it
+      const files = [['final_talk.txt', '2 KB'], [CLIP + '.mov', '38 MB'], ['notes_draft.txt', '6 KB'], ['stage_plan.pdf', '1.1 MB'], ['red_circle.png', '420 KB']];
       files.forEach((f, i) => {
         const fy = by + 100 + i * 56;
         const selected = i === 0 && t >= 84.0;
@@ -576,14 +629,10 @@ function finderApp(t) {
         g.fillStyle = 'rgba(255,255,255,0.07)';
         g.fillRect(dx + 28, dy + 62, dw - 56, 1);
         for (let i = 0; i < 5; i++) {
-          if (i === 2) continue;
-          const lw = [0.86, 0.68, 0, 0.78, 0.46][i] * (dw - 56);
+          const lw = [0.86, 0.68, 0.74, 0.78, 0.46][i] * (dw - 56);
           g.fillStyle = '#000000';
           g.fillRect(dx + 28, dy + 86 + i * 36, lw, 24);
         }
-        // the line that survived
-        text('Φ II', dx + 28, dy + 180, { font: SERIF, size: 32, weight: 500, color: MET, spacing: 2 });
-        text(SLIP_II, dx + 110, dy + 180, { size: 30, weight: 500, color: PAPER, spacing: 4 });
         text('ACCESS DENIED  ·  REMAINDER REDACTED', dx + dw / 2, dy + 258, { font: SANS, size: 20, weight: 600, color: EMBER, align: 'center', spacing: 2.4 });
         g.restore();
       }
@@ -592,31 +641,35 @@ function finderApp(t) {
 }
 
 /* ================================================================ SCENE 6 */
-/* 1:44-1:52 the terminal — slip Φ III, then the sign-off                   */
+/* 1:44-1:52 the terminal, where the machine says its own name              */
 const TERM = { x: 420, y: 300, w: 1080, h: 440 };
 function terminalApp(t) {
   openWindow(t, 103.8, 112.6, () => {
     appWindow(TERM.x, TERM.y, TERM.w, TERM.h, 'curator — bash — 80×24', (bx, by, bw, bh) => {
       g.fillStyle = '#07070a';
       g.fillRect(bx, by, bw, bh);
-      const cmd = 'cat slips/phi.iii';
+      // Every prompt in this shell carries the machine's name, so the third
+      // thing that is not a word is on screen for the whole scene rather
+      // than being presented at a moment.
+      const prompt = `curator@${HOSTNAME} ~ %`;
+      const cmd = 'who am i';
       const typed = cmd.slice(0, Math.floor(clamp((t - 104.6) / 1.5, 0, 1) * cmd.length));
-      text('curator@laptop ~ %', bx + 36, by + 60, { size: 22, color: '#5f6a5f' });
-      text(typed, bx + 300, by + 60, { size: 22, color: '#cfe8cf' });
+      g.font = `400 22px ${MONO}`;
+      const promptW = g.measureText(prompt).width;
+      text(prompt, bx + 36, by + 60, { size: 22, color: '#8fa08f' });
+      text(typed, bx + 48 + promptW, by + 60, { size: 22, color: '#cfe8cf' });
       if (t >= 106.4) {
-        text(SLIP_III, bx + 36, by + 110, { size: 30, weight: 500, color: PAPER, spacing: 4 });
-        text('Φ III', bx + 36, by + 152, { font: SERIF, size: 26, weight: 500, color: MET, spacing: 2 });
-        text('— 3 of 4 on this machine. the last one was never here.', bx + 110, by + 152, { font: SANS, size: 17, color: '#5f6a5f' });
+        text(`curator   ttys000   ${HOSTNAME}`, bx + 36, by + 110, { size: 22, color: '#cfe8cf' });
       }
       if (t >= 108.2) {
-        text('curator@laptop ~ %', bx + 36, by + 214, { size: 22, color: '#5f6a5f' });
+        text(prompt, bx + 36, by + 214, { size: 22, color: '#8fa08f' });
         const line = 'the idea is safe with me';
         const shown = line.slice(0, Math.floor(clamp((t - 108.6) / 2.6, 0, 1) * line.length));
-        text(shown, bx + 300, by + 214, { size: 22, color: '#cfe8cf' });
+        text(shown, bx + 48 + promptW, by + 214, { size: 22, color: '#cfe8cf' });
         g.font = `400 22px ${MONO}`;
         if ((Math.floor(t * 1.6) % 2) === 0) {
           g.fillStyle = '#cfe8cf';
-          g.fillRect(bx + 302 + g.measureText(shown).width, by + 194, 11, 24);
+          g.fillRect(bx + 50 + promptW + g.measureText(shown).width, by + 194, 11, 24);
         }
       }
     });
@@ -712,7 +765,10 @@ function scanlines(frame) {
 const C3 = cardCentre(3), C1 = cardCentre(1), C4 = cardCentre(4), C2 = cardCentre(2);
 const CB = closeBtn();
 const CURSOR_KEYS = [
-  { t: 0, x: 980, y: 820 }, { t: 5.4, x: 980, y: 820 },
+  { t: 0, x: 980, y: 820 }, { t: 3.2, x: 980, y: 820 },
+  { t: 4.0, x: 1770, y: 24 }, { t: 4.3, x: 1770, y: 24 },  // the wireless menu
+  { t: 5.6, x: 1668, y: 120 },
+  { t: 6.9, x: 1770, y: 24 }, { t: 7.2, x: 1770, y: 24 },  // and closed again
   { t: 8.4, x: 560, y: 320 },                              // reach for the browser
   { t: 12, x: 820, y: 480 }, { t: 17, x: 1180, y: 560 },
   { t: 22, x: 860, y: 700 }, { t: 27, x: 1040, y: 470 },
@@ -750,7 +806,7 @@ function cursorAt(t) {
   }
   return k[k.length - 1];
 }
-const CLICKS = [30.9, 34.4, 38.2, 40.0, 43.8, 45.6, 49.4, 51.2, 55.0, 57.0, 68.6, 71.2, 84.0, 84.26, 103.2];
+const CLICKS = [4.3, 7.2, 30.9, 34.4, 38.2, 40.0, 43.8, 45.6, 49.4, 51.2, 55.0, 57.0, 68.6, 71.2, 84.0, 84.26, 103.2];
 const pressedAt = (t) => CLICKS.some((c) => t >= c && t < c + 0.12);
 
 /* ================================================================== FRAME */
@@ -789,7 +845,7 @@ function drawFrame(frame) {
   terminalApp(t);
 
   // the sticky note is stuck to the screen, so it sits on top of every window
-  if (t < 112.4) stickyNote(ramp(t, 3.4, 5.0) * (1 - ramp(t, 111.6, 112.4)));
+  if (t < 112.4) stickyNote(ramp(t, 7.6, 9.2) * (1 - ramp(t, 111.6, 112.4)));
 
   if (t > 1.2 && t < 112.6) {
     const c = cursorAt(t);

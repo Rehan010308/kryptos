@@ -134,7 +134,7 @@ export function TestControls({ onNavigate }: { onNavigate?: () => void }) {
             <label key={k} className="flex cursor-pointer gap-3 rounded-lg border border-line p-3 text-xs">
               <input
                 type="checkbox"
-                className="mt-0.5 accent-[#c3cedd]"
+                className="mt-0.5 accent-[#e01f3d]"
                 checked={!!options?.[k]}
                 disabled={!options || !!busy}
                 onChange={(e) => run('opt' + k, () => api.testSetOptions({ [k]: e.target.checked } as Partial<TestOptions>))}

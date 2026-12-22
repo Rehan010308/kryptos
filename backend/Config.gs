@@ -79,7 +79,7 @@ var FINAL = {
   seconds: 87, // 1:27
   success: [
     'The idea was never stolen.',
-    'You carried it across a bridge, found it on a screen, decoded it, and stood with it in the circle.',
+    'You carried it across a bridge, found it on a screen I left running, read the names I gave my own things, and stood with it in the circle.',
     "An idea that's passed from hand to hand doesn't disappear.",
     'It comes back as an echo.',
     "You didn't find the idea.",
@@ -98,12 +98,12 @@ var NEAR_MISSES = {
     { pattern: '17', reply: 'Not even the fastest speaker beats physics. Check your trips.' },
   ],
   3: [
-    { exact: 'XAFVLZWKHWSCWJOZGFWNWJKHGCW', reply: 'You have copied my handwriting. That is not the same as reading it. Every letter still owes the bridge.' },
+    { exact: 'XAFVLZWKHWSCWJOZGFWNWJKHGCW', reply: 'You have copied me out. That is not the same as reading me. Everything I write is still late.' },
     { exact: 'UXCSIWTHETPZTGLWDCTKTGHEDZT', reply: 'Three is somebody else’s number. What did the crossing actually cost you?' },
-    { exact: 'GJOEUIFTQFBLFSXIPOFWFSTQPLF', reply: 'One place short, and the whole sentence lies to you. Count the toll again.' },
-    { exact: 'EHMCSGDRODZJDQVGNMDUDQRONJD', reply: 'One place too far. You overpaid.' },
-    { exact: 'FINDTHESPEAKER', reply: 'That is two of my slips. There were four.' },
-    { exact: 'FINDTHESPEAKERWHONEVER', reply: 'Three of four. The last one was never in the recording at all.' },
+    { exact: 'GJOEUIFTQFBLFSXIPOFWFSTQPLF', reply: 'One short, and the whole sentence lies to you. How late did I say I was?' },
+    { exact: 'EHMCSGDRODZJDQVGNMDUDQRONJD', reply: 'One too far. You have overpaid me.' },
+    { exact: 'FINDTHESPEAKER', reply: 'That is the beginning of it. Keep going.' },
+    { exact: 'FINDTHESPEAKERWHONEVER', reply: 'Almost all of it. The last piece was never on that laptop.' },
   ],
   4: [
     { exact: 'CARPET', reply: 'Closer than you think. What colour, and what shape?' },
@@ -136,8 +136,7 @@ var FRAGMENTS = {
     { label: 'The toll at the bridge', value: '18 MINUTES' },
   ],
   3: [
-    { label: 'The slips, put back in order', value: 'Φ I · Φ II · Φ III · Φ IV' },
-    { label: 'How far every letter walked back', value: '18 PLACES' },
+    { label: 'What the Curator names things in', value: 'NOT ENGLISH' },
     { label: 'What the sentence told you to do', value: 'LOOK FOR THE EMPTY SEAT' },
   ],
   4: [
@@ -174,8 +173,8 @@ var PUZZLES = {
     prompt: 'What was the Curator really saying?',
     intro: [
       'Two minutes and six seconds, recovered from the Curator’s laptop at 23:41, the night the closing talk disappeared from the servers.',
-      'Nothing on that screen is an accident. Four of the Curator’s slips pass in front of the camera, each one marked with a phi and a number, and each one carries a piece of the same sentence.',
-      'Three of the four are somewhere in this recording. The fourth was never on this laptop at all — it is on a page you can already open.',
+      'Nothing on that screen is an accident, and nothing on it is labelled. The Curator does not name things in English — not the network, not the files, not the machine itself.',
+      'Everything that matters is already in frame. Some of it only stays there for a few seconds.',
       'Watch it once at full speed. Then go back and stop it where you need to.',
     ],
   },
@@ -198,7 +197,7 @@ var PUZZLES = {
     lines: [
       'You crossed my bridge in the dark and paid it in minutes.',
       'You watched my hands move on a screen I left running for you.',
-      'You gathered my four slips and walked every letter back the way it came.',
+      'You read the names I gave my own things and worked out how late they were.',
       'You named the thing every speaker stands on and nobody carries home.',
       'So here is the confession, since you have earned the right to be bored by it.',
       'I never stole the closing talk. There was nothing to steal. There was an idea, and an idea is not an object, so I did the only dishonest thing available to me: I hid it somewhere it would have to be worked for.',
@@ -224,9 +223,9 @@ var HINTS = [
   { id: 'h1-1', stage: 1, level: 1, minutes: 20, text: 'Slow walkers waste the least time when they waste it together.' },
   { id: 'h1-2', stage: 1, level: 2, minutes: 35, text: 'Somebody has to carry the lantern back, and it should always be somebody cheap.' },
   { id: 'h1-3', stage: 1, level: 3, minutes: 50, text: 'Ira and Dev go over first. Then ask yourself who walks the lantern back, and why it is not Ira every time.' },
-  { id: 'h3-1', stage: 3, level: 1, minutes: 20, text: 'Everything I left you is marked the same way: a phi, and a number from one to four. Find all four marks before you try to read anything.' },
-  { id: 'h3-2', stage: 3, level: 2, minutes: 35, text: 'Three of my slips are in the recording — one typed, one on a page that was supposed to be redacted, one in a terminal. The fourth is pinned to a speaker who talks about being heard.' },
-  { id: 'h3-3', stage: 3, level: 3, minutes: 50, text: 'The note stuck to my screen tells you how far every letter has to walk. The bridge already told you the distance.' },
+  { id: 'h3-1', stage: 3, level: 1, minutes: 20, text: 'Stop looking at what I did on that machine and look at what I called things. None of those names is a word.' },
+  { id: 'h3-2', stage: 3, level: 2, minutes: 35, text: 'A network, a file and the machine itself. The last name is not on the laptop at all — your own archive files every speaker under one.' },
+  { id: 'h3-3', stage: 3, level: 3, minutes: 50, text: 'Read the note stuck to my screen. Nothing I write arrives on time, and the bridge already told you exactly how late I am. Send every letter back that far.' },
   { id: 'h4-1', stage: 4, level: 1, minutes: 20, text: 'I do not click at random. I never have.' },
   { id: 'h4-2', stage: 4, level: 2, minutes: 35, text: 'Repeat my four clicks on the Speakers page, in the order I made them, without opening anything else in between.' },
   { id: 'h4-3', stage: 4, level: 3, minutes: 50, text: 'Every speaker stands on the same shape. What colour is it, and what shape is it?' },

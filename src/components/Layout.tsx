@@ -36,7 +36,7 @@ function StageDots({ team }: { team: TeamState }) {
   return (
     <span className="flex items-center gap-1" aria-hidden>
       {[1, 2, 3, 4, 5].map((s) => (
-        <span key={s} className={cx('h-1 w-1 rounded-full transition-colors', stageDone(team, s) ? 'bg-signal' : team.unlocked.includes(s) ? 'bg-ash/70' : 'bg-white/15')} />
+        <span key={s} className={cx('h-1 w-1 rounded-full transition-colors', stageDone(team, s) ? 'bg-gold shadow-[0_0_8px_var(--color-gold-glow)]' : team.unlocked.includes(s) ? 'bg-ash/70' : 'bg-paper/15')} />
       ))}
     </span>
   );

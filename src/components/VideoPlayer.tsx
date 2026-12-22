@@ -195,7 +195,7 @@ export function EvidencePlayer({
               aria-label="Play the recording"
             >
               <motion.span
-                className="flex h-20 w-20 items-center justify-center rounded-full bg-signal shadow-[0_0_60px_-10px_rgba(195,206,221,0.6)]"
+                className="flex h-20 w-20 items-center justify-center rounded-full bg-signal shadow-[0_0_60px_-10px_rgba(224,31,61,0.6)]"
                 whileHover={reduce ? undefined : { scale: 1.06 }}
                 whileTap={{ scale: 0.97 }}
               >
@@ -219,7 +219,7 @@ export function EvidencePlayer({
             <div className="h-full bg-signal" style={{ width: `${pct}%` }} />
           </div>
           <div
-            className="pointer-events-none absolute top-[0.35rem] h-5 w-5 -translate-x-1/2 rounded-full border-2 border-signal bg-void shadow-[0_0_18px_rgba(195,206,221,0.55)]"
+            className="pointer-events-none absolute top-[0.35rem] h-5 w-5 -translate-x-1/2 rounded-full border-2 border-signal bg-void shadow-[0_0_18px_rgba(224,31,61,0.55)]"
             style={{ left: `${pct}%` }}
             aria-hidden
           />
@@ -244,7 +244,7 @@ export function EvidencePlayer({
               type="button"
               onClick={toggle}
               disabled={!ready}
-              className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-signal text-void transition-shadow hover:shadow-[0_0_30px_-6px_rgba(195,206,221,0.6)] disabled:opacity-40"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-signal text-void transition-shadow hover:shadow-[0_0_30px_-6px_rgba(224,31,61,0.6)] disabled:opacity-40"
               aria-label={playing ? 'Pause' : 'Play'}
             >
               {playing ? <Pause size={19} className="fill-paper" /> : <Play size={19} className="ml-0.5 fill-paper" />}

@@ -112,7 +112,7 @@ function Dashboard({ token, onAuthLost }: { token: string; onAuthLost: () => voi
           <p className="mt-1 font-mono text-xs text-ash">Updated {clockTime(refreshedAt, false)}{auto ? ', refreshing every 15 s' : ''}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-sm text-ash"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="accent-[#c3cedd]" /> Auto-refresh</label>
+          <label className="flex items-center gap-2 text-sm text-ash"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} className="accent-[#e01f3d]" /> Auto-refresh</label>
           <button type="button" className="btn btn-ghost min-h-10 px-4 py-2 text-sm" onClick={() => void load()}><RefreshCw size={15} /> Refresh</button>
           {!DEMO && <button type="button" className="btn btn-ghost min-h-10 px-4 py-2 text-sm" onClick={onAuthLost}><LogOut size={15} /> Sign out</button>}
         </div>
@@ -151,7 +151,7 @@ function Dashboard({ token, onAuthLost }: { token: string; onAuthLost: () => voi
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Card title="Stage completion">
           <ul className="space-y-4">
-            {([['1', 'Stage 1, the bridge'], ['3', 'Stage 3, the slips'], ['4', 'Stage 4, the hidden card'], ['5', 'Stage 5, the final answer']] as const).map(([k, label]) => {
+            {([['1', 'Stage 1, the bridge'], ['3', 'Stage 3, the message'], ['4', 'Stage 4, the hidden card'], ['5', 'Stage 5, the final answer']] as const).map(([k, label]) => {
               const n = ov.stageSolves[k];
               const ps = ov.perStage[k] ?? { correct: 0, incorrect: 0 };
               return (

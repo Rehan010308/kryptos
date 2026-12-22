@@ -9,7 +9,7 @@ import type { StageContent } from '../lib/types';
 import { Spinner } from '../components/Brand';
 import { AnswerForm, CuratorReply, HintPanel, StageGate, StageTracker, SuccessPanel } from '../components/HuntUI';
 import { CaseHeader, EvidenceBoard, NEXT_STEP, Objective, Transmission } from '../components/Investigation';
-import { CipherDesk } from '../components/CipherDesk';
+
 import { Page } from '../components/Layout';
 import { EvidencePlayer, VideoPlayer, parseVideo } from '../components/VideoPlayer';
 
@@ -33,7 +33,7 @@ function RecordingInner() {
   const [err, setErr] = useState<string | null>(null);
   const [transmission, setTransmission] = useState<string[] | null>(null);
   const [seen, setSeen] = useState(0);
-  const [foundCipher, setFoundCipher] = useState(false);
+  const [readyToAnswer, setReadyToAnswer] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -55,9 +55,9 @@ function RecordingInner() {
     'Watch carefully. The recording contains more than one piece of evidence.',
   ];
 
-  // The cipher checkpoint reveals itself once the player has watched past the
-  // point where the note is typed, or they can open it themselves at any time.
-  const cipherReached = foundCipher || seen >= 62 || solved;
+  // The checkpoint opens itself once the player has watched past the point
+  // where the note is on screen, or they can open it themselves at any time.
+  const canAnswer = readyToAnswer || seen >= 62 || solved;
 
   return (
     <div className="mx-auto max-w-[86rem]">
@@ -114,12 +114,12 @@ function RecordingInner() {
 
           {/* stage 3 */}
           <motion.section
-            id="cipher"
+            id="message"
             aria-labelledby="checkpoint-title"
             data-stage="3"
             className="panel scroll-mt-28 p-6 md:p-8"
             initial={false}
-            animate={{ opacity: cipherReached ? 1 : 0.65 }}
+            animate={{ opacity: canAnswer ? 1 : 0.65 }}
           >
             <div className="flex items-center gap-3">
               <span className="stage-chip"><span className="stage-chip-dot" />Stage 03</span>
@@ -128,27 +128,25 @@ function RecordingInner() {
             </div>
             <h2 id="checkpoint-title" className="mt-3 font-display text-[1.9rem] leading-tight tracking-[0.015em] md:text-[2.6rem]">{STAGE_TITLES[3]}</h2>
             <p className="mt-3 max-w-2xl text-ash">
-              The Curator marks everything the same way: a phi, and a number from one to four. Four slips, four pieces of one
-              sentence. Three of them pass through this recording; the fourth was never on this laptop. Put what you recover on the
-              desk below, in the order the marks give you, and the note stuck to the Curator's screen will tell you what to do next.
+              Nothing on that laptop is named in English. Watch it again, write down what you see, and tell the Curator what
+              they were actually saying.
             </p>
             <p className="mt-2 max-w-2xl text-sm text-ash-dim">
-              Nothing you type here is submitted. Capitals, spaces and punctuation never matter in your answer.
+              Capitals, spaces and punctuation never matter in your answer.
             </p>
 
-            {!cipherReached && (
+            {!canAnswer && (
               <button
                 type="button"
-                onClick={() => setFoundCipher(true)}
+                onClick={() => setReadyToAnswer(true)}
                 className="mt-5 inline-flex items-center gap-2 text-sm text-ash underline decoration-signal underline-offset-4 hover:text-paper"
               >
-                <Eye size={14} /> I have already copied the slips down
+                <Eye size={14} /> I have watched it. Let me answer.
               </button>
             )}
 
-            {cipherReached && (
-              <div className="mt-6 space-y-6">
-                <CipherDesk />
+            {canAnswer && (
+              <div className="mt-6">
                 {solved ? (
                   <SuccessPanel
                     lines={transmission ?? ['You read me. Our lineup has a seat nobody filled, and you have already watched me find it.']}
@@ -158,8 +156,8 @@ function RecordingInner() {
                   <AnswerForm
                     stage={3}
                     large
-                    fields={[{ name: 'answer', label: 'The decoded message', placeholder: 'Type the message in plain English' }]}
-                    submitLabel="Check the message"
+                    fields={[{ name: 'answer', label: 'What the Curator was saying', placeholder: 'In plain English' }]}
+                    submitLabel="Tell the Curator"
                     onCorrect={(r) => setTransmission(r.message)}
                   />
                 )}

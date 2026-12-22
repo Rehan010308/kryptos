@@ -68,14 +68,14 @@ export function StageTracker({ team, active }: { team: TeamState | null; active?
             <span
               className={cx(
                 'flex h-7 min-w-7 items-center justify-center rounded-full border px-2 font-mono text-[0.7rem] tabular-nums transition-colors',
-                done ? 'border-signal bg-signal text-void' : here ? 'border-paper text-paper' : open ? 'border-ash/60 text-ash' : 'border-line text-ash-dim',
+                done ? 'border-gold bg-gold text-void shadow-[0_0_20px_-6px_var(--color-gold-glow)]' : here ? 'border-signal text-signal-soft' : open ? 'border-ash/60 text-ash' : 'border-line text-ash-dim',
               )}
               aria-label={`Stage ${s}: ${STAGE_TITLES[s]}, ${done ? 'solved' : open ? 'open' : 'locked'}`}
               title={STAGE_TITLES[s]}
             >
               {done ? <Check size={13} strokeWidth={3} /> : String(s).padStart(2, '0')}
             </span>
-            {s < 5 && <span className={cx('h-px w-4 md:w-8', done ? 'bg-signal' : 'bg-line')} />}
+            {s < 5 && <span className={cx('h-px w-4 md:w-8', done ? 'bg-gold/70' : 'bg-line')} />}
           </li>
         );
       })}

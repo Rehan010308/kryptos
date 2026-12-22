@@ -115,9 +115,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       sessionStorage.removeItem('mi-curator-path');
       sessionStorage.removeItem('mi-recording-seen');
-      // the player's own working on the reconstruction desk goes too, so a
-      // restart really does start from an empty desk
-      localStorage.removeItem('kryptos-slips');
     } catch { /* ignore */ }
     await refresh();
   }, [refresh]);

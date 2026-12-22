@@ -126,7 +126,7 @@ export default function Speakers() {
               <p className="mt-3 max-w-2xl text-sm text-ash">
                 {card
                   ? 'You found the seat nobody filled. Open the card.'
-                  : 'Somewhere on this page is a seat nobody filled. The Curator already showed you how to find it — you watched them do it.'}
+                  : 'Somewhere on this page is a seat nobody filled. You have already watched the Curator reach it.'}
               </p>
             </div>
             <HintPanel stage={4} />
@@ -176,25 +176,21 @@ export default function Speakers() {
               <img src={asset(open.photo)} alt="" className="h-24 w-20 shrink-0 rounded-xl object-cover" loading="lazy" />
               <div className="min-w-0">
                 <h2 className="font-display text-[2rem] leading-tight">{open.name}</h2>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <span className="evidence-chip">{open.event} · {open.year}</span>
-                  <span className="evidence-chip text-ash">{open.topic}</span>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="evidence-chip">{open.topic}</span>
                 </div>
               </div>
             </div>
             <h3 className="mt-7 text-lg font-semibold text-paper">{open.talk}</h3>
             <p className="mt-2 text-ash">{open.description}</p>
-            {open.slip && (
-              <figure className="mt-7 flex items-start gap-4 rounded-xl border border-dashed border-white/12 bg-white/[0.02] p-4">
-                <span className="font-display text-[1.45rem] leading-none text-signal">{open.slip.mark}</span>
-                <figcaption className="min-w-0">
-                  <span className="block font-mono text-[1.05rem] tracking-[0.22em] text-paper">{open.slip.text}</span>
-                  <span className="mt-1.5 block text-[0.76rem] text-ash-dim">
-                    Catalogue slip found clipped to this card. Left in the archive as received.
-                  </span>
-                </figcaption>
-              </figure>
-            )}
+            <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line-soft pt-5 text-[0.82rem] sm:grid-cols-3">
+              {[['Event', open.event], ['Year', String(open.year)], ['Archive ref.', open.ref]].map(([k, v]) => (
+                <div key={k}>
+                  <dt className="eyebrow text-[0.58rem]">{k}</dt>
+                  <dd className="mt-1 font-mono text-paper">{v}</dd>
+                </div>
+              ))}
+            </dl>
             <button type="button" className="btn btn-ghost mt-8" onClick={() => setOpen(null)}>Close</button>
           </div>
         )}

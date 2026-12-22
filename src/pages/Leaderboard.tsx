@@ -119,14 +119,14 @@ function Row({ row, mine }: { row: LeaderboardRow; mine: boolean }) {
       exit={{ opacity: 0 }}
       className={cx(
         'grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border px-4 py-4 md:grid-cols-[4rem_minmax(0,1fr)_14rem_9rem] md:px-6',
-        podium ? 'border-signal/60 bg-gradient-to-r from-signal/[0.14] to-transparent' : 'border-line bg-coal/50',
+        podium ? 'border-gold/45 bg-gradient-to-r from-gold/[0.1] to-transparent' : 'border-line bg-coal/50',
         mine && 'ring-1 ring-paper/50',
       )}
     >
       <span
         className={cx(
           'flex h-10 w-10 items-center justify-center rounded-full font-mono text-sm tabular-nums md:h-11 md:w-11',
-          podium ? (row.rank === 1 ? 'bg-signal text-void shadow-[0_0_24px_rgba(195,206,221,0.45)]' : 'border border-signal text-paper') : 'text-ash',
+          podium ? (row.rank === 1 ? 'bg-gold text-void shadow-[0_0_24px_-4px_var(--color-gold-glow)]' : 'border border-signal/70 text-signal-soft') : 'text-ash',
         )}
         aria-label={`Rank ${row.rank}`}
       >

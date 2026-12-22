@@ -225,7 +225,7 @@ function CaseFile() {
 function HowItWorks() {
   const steps = [
     { t: 'Open the site and play', b: 'No sign-in, no account, no registration form, no Team ID and no PIN. The trail is open the moment the page loads.' },
-    { t: 'Work the evidence', b: 'Five stages, in order. A riddle, a recovered screen recording, a cipher, our own Speakers page and a confession. Each one hands you something the next one needs.' },
+    { t: 'Work the evidence', b: 'Five stages, in order. A riddle, a recovered screen recording, a message, our own Speakers page and a confession. Each one hands you something the next one needs.' },
     { t: 'Keep what you find', b: 'Everything you recover is pinned to your evidence board. The last door asks you to count something you picked up three stages earlier.' },
     { t: 'Bring the idea home', b: 'Progress is kept in this browser, so you can close the tab and come back. Finish all five and the Curator tells you what you actually found.' },
   ];

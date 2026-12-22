@@ -54,7 +54,7 @@ export function Overture() {
             initial={{ opacity: 0 }}
             animate={{ opacity: [0, 0.5, 0.2, 0.6] }}
             transition={{ duration: 3.4, times: [0, 0.3, 0.6, 1] }}
-            style={{ background: 'radial-gradient(60% 50% at 50% 115%, rgba(195,206,221,0.3), transparent 62%)' }}
+            style={{ background: 'radial-gradient(60% 50% at 50% 115%, rgba(224,31,61,0.32), transparent 62%)' }}
           />
 
           <motion.div

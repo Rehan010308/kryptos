@@ -125,7 +125,7 @@ function tick(at, { gain = 0.05, decay = 0.012, tone = 2100, noise = 0.6, pan = 
 function keystroke(at, { heavy = false, pan = 0 } = {}) {
   const g = (heavy ? 0.085 : 0.055) * rr(0.82, 1.18);
   tick(at, { gain: g, decay: 0.0065, tone: rr(780, 1500), noise: 0.88, pan });
-  tick(at + 0.0035, { gain: g * 0.55, decay: 0.004, tone: rr(2200, 3600), noise: 0.92, pan });
+  tick(at + 0.0035, { gain: g * 0.38, decay: 0.004, tone: rr(1900, 3000), noise: 0.9, pan });
   tick(at + rr(0.045, 0.072), { gain: g * 0.38, decay: 0.0045, tone: rr(900, 1700), noise: 0.9, pan });
 }
 
@@ -353,8 +353,8 @@ function stinger(at) {
 const MIX = [
   [room, 0.5],
   [score, 0.8],
-  [ui, 1.12],
-  [stingers, 0.9],
+  [ui, 1.0],
+  [stingers, 0.78],
 ];
 
 const L = new Float32Array(N);
@@ -371,6 +371,20 @@ for (const [b, gain] of MIX) {
   for (let i = 0; i < N; i++) {
     const nl = a * (ly + L[i] - lx); lx = L[i]; ly = nl; L[i] = nl;
     const nr = a * (ry + R[i] - rx); rx = R[i]; ry = nr; R[i] = nr;
+  }
+}
+
+/* A one-pole shelf that takes 3 dB off everything above ~9 kHz: the key
+   contacts were the only thing up there and they were brittle on small
+   speakers.                                                                 */
+{
+  const a = Math.exp((-2 * Math.PI * 9000) / SR);
+  let hl = 0, hr = 0;
+  for (let i = 0; i < N; i++) {
+    hl = a * hl + (1 - a) * L[i];
+    hr = a * hr + (1 - a) * R[i];
+    L[i] = hl + (L[i] - hl) * 0.7;
+    R[i] = hr + (R[i] - hr) * 0.7;
   }
 }
 
@@ -392,10 +406,10 @@ for (let i = 0; i < N; i++) { L[i] = softclip(L[i]); R[i] = softclip(R[i]); }
   for (let i = 0; i < f; i++) { const k = i / f; L[N - 1 - i] *= k; R[N - 1 - i] *= k; }
 }
 
-/* Normalise to -3 dBFS. */
+/* Normalise to -10 dBFS: this plays inside a page, not on its own. */
 let peak = 0;
 for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
-const target = Math.pow(10, -3 / 20);
+const target = Math.pow(10, -10 / 20);
 const gain = peak > 0 ? target / peak : 1;
 
 /* ------------------------------------------------------------------- write */

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Eye, FileSearch } from 'lucide-react';
 import { api } from '../lib/api';
@@ -8,7 +8,7 @@ import { useSession } from '../lib/session';
 import type { StageContent } from '../lib/types';
 import { Spinner } from '../components/Brand';
 import { AnswerForm, CuratorReply, HintPanel, StageGate, StageTracker, SuccessPanel } from '../components/HuntUI';
-import { CaseHeader, EvidenceBoard, NEXT_STEP, Objective, Transmission } from '../components/Investigation';
+import { CaseHeader, EvidenceBoard, Objective } from '../components/Investigation';
 
 import { Page } from '../components/Layout';
 import { EvidencePlayer, VideoPlayer, parseVideo } from '../components/VideoPlayer';
@@ -28,10 +28,10 @@ export default function Recording() {
 }
 
 function RecordingInner() {
+  const navigate = useNavigate();
   const { token, team } = useSession();
   const [content, setContent] = useState<StageContent[2] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [transmission, setTransmission] = useState<string[] | null>(null);
   const [seen, setSeen] = useState(0);
   const [readyToAnswer, setReadyToAnswer] = useState(false);
 
@@ -128,8 +128,8 @@ function RecordingInner() {
             </div>
             <h2 id="checkpoint-title" className="mt-3 font-display text-[1.9rem] leading-tight tracking-[0.015em] md:text-[2.6rem]">{STAGE_TITLES[3]}</h2>
             <p className="mt-3 max-w-2xl text-ash">
-              Nothing on that laptop is named in English. Watch it again, write down what you see, and tell the Curator what
-              they were actually saying.
+              Four records in the speaker archive carry a value that is not what that field is for. Put right what the Curator
+              broke, and tell them what the archive was spelling out.
             </p>
             <p className="mt-2 max-w-2xl text-sm text-ash-dim">
               Capitals, spaces and punctuation never matter in your answer.
@@ -149,16 +149,16 @@ function RecordingInner() {
               <div className="mt-6">
                 {solved ? (
                   <SuccessPanel
-                    lines={transmission ?? ['You read me. Our lineup has a seat nobody filled, and you have already watched me find it.']}
+                    lines={['You read me. Our lineup has a seat nobody filled, and you have already watched me find it.']}
                     action={<Link to="/speakers" className="btn btn-primary">Go to the Speakers page <ArrowRight size={16} /></Link>}
                   />
                 ) : (
                   <AnswerForm
                     stage={3}
                     large
-                    fields={[{ name: 'answer', label: 'What the Curator was saying', placeholder: 'In plain English' }]}
+                    fields={[{ name: 'answer', label: 'What the archive was spelling out', placeholder: 'In plain English' }]}
                     submitLabel="Tell the Curator"
-                    onCorrect={(r) => setTransmission(r.message)}
+                    onCorrect={(r) => navigate('/hunt/note/3', { state: { lines: r.message } })}
                   />
                 )}
               </div>
@@ -173,12 +173,6 @@ function RecordingInner() {
         </div>
       </div>
 
-      <Transmission
-        open={!!transmission}
-        lines={transmission ?? []}
-        next={NEXT_STEP.speakers}
-        onClose={() => setTransmission(null)}
-      />
     </div>
   );
 }

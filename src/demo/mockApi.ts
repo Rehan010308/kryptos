@@ -49,27 +49,23 @@ const NEEDS: Record<number, number> = { 1: 0, 3: 1, 4: 3, 5: 4 };
 
 const SUCCESS: Record<number, string[]> = {
   1: [
-    'Eighteen minutes. Four people, one lantern, and an IDEA carried across in the dark.',
-    'Keep that number somewhere safe. A bridge collects its toll twice, and you have only paid it once.',
-    'Now the part you were not meant to see. The night the closing talk went missing I sat at your own event laptop and let it record me for two minutes.',
-    'Your people recovered the file this morning. I allowed that. I am not careless; I am simply not in the habit of naming things the way you would.',
-    'Watch the whole thing before you touch anything, and watch what I call things rather than what I do.',
+    'Eighteen minutes, and an IDEA carried across in the dark. Keep the number — a bridge collects its toll twice and you have paid it once.',
+    'I have been running eighteen minutes behind for as long as anyone has known me. It is in everything I touch: the running order, the archive, the way I put a word down on paper. Nothing I write ever arrives when it should.',
+    'The night the closing talk went missing I sat at your own event laptop and let it record me. Watch the hand, not the screen.',
   ],
   3: [
-    'You read what I called things, and then you read what I meant. Most people stop at the first one and decide it is nonsense.',
-    'So now do what the sentence tells you, because it is an instruction, not a boast.',
-    'Our lineup has a seat nobody filled, and you have already watched me find it: four faces, opened in an order I chose, and for a moment afterwards a ninth card existed.',
-    'Open the Speakers page and repeat my hand. I will not tell you which four. You have seen them.',
+    'Four records, four words, and you put them in an order the archive never gave you. Most people find one, decide it is a typing error, and close the page.',
+    'So do what the sentence tells you. It is an instruction, not a boast.',
+    'I opened four cards that night and closed each one behind me. You watched me do it. Do it again.',
   ],
   4: [
     'There it is. The thing every one of them stands on and not one of them takes home.',
-    'Look at the name you just gave me and count it. The length matters more than the word now.',
-    'One door is left and it has always been mine. I wrote a confession the night the talk vanished and left it on your own site, because nobody reads the last page.',
-    'Read it. Then bring me the only two things I still want: the word I hid, and the moment it existed.',
+    'Count the name you just gave me. Its length matters more than the word does now.',
+    'One door is left and it has always been mine. Read the confession, then bring me the word I hid and the moment it existed.',
   ],
   5: [
     'The idea was never stolen.',
-    'You carried it across a bridge, found it on a screen I left running, read the names I gave my own things, and stood with it in the circle.',
+    'You carried it across a bridge, found it on a screen I left running, repaired four records I had quietly broken, and stood with it in the circle.',
     "An idea that is passed from hand to hand does not disappear.",
     'It comes back as an echo.',
     "You didn't find the idea.",
@@ -94,13 +90,17 @@ const NEAR: Record<number, { exact?: string; pattern?: string; hash?: string; re
   ],
   3: [
     // the four names, copied out but not read
-    { hash: '5553575ad2bed919238f979b30b266865c06060b785d614a677d5cb143cc743d', reply: 'You have copied me out. That is not the same as reading me. Everything I write is still late.' },
+    { hash: '5553575ad2bed919238f979b30b266865c06060b785d614a677d5cb143cc743d', reply: 'You have copied the archive out. That is not the same as reading it. Everything in those records is still running late.' },
     // walked back by three
     { hash: 'a1a663000ec4684a8f2f0d6b152fec32db4dbd5dff15b0676fe1b7245b2bdb3a', reply: 'Three is somebody else’s number. What did the crossing actually cost you?' },
     { hash: '02f73d62285803e74605b18ec357cfe19f8d29cdd81dca90d95dbb59bc0c1dbf', reply: 'One short, and the whole sentence lies to you. How late did I say I was?' },
     { hash: '951ec33403b0ee7cd20ca1c4b3034ece55b4641b014b6b05845b5790c9330e38', reply: 'One too far. You have overpaid me.' },
-    { hash: '22bf2cdc0e5e1b0dd63aa83ef19a1e154b07984451cf98dda76167cb6affa071', reply: 'That is the beginning of it. Keep going.' },
-    { hash: '46f30bc1fec7f192ab09b6a39760c6bb7b9543f69f7b0e89316fafc4580cd5e6', reply: 'Almost all of it. The last piece was never on that laptop.' },
+    // the four words, decoded and ordered, but not yet an instruction
+    { hash: '42b621172979d70f5132dd19f5c444921b05fa6124c5e2d312a9cb661933ddfb', reply: 'That is exactly what I hid, and in the right order. Now say it as the instruction it was written to be — tell me what to do about them.' },
+    // the four words in the order the archive happens to list them
+    { hash: '68f8c8ea370f3f7c3425b26955e18862fd56526a65cdc72e6cc4a311f4a3056a', reply: 'All four words, and you have trusted the archive to put them in order. The archive is the thing I tampered with.' },
+    { hash: '22bf2cdc0e5e1b0dd63aa83ef19a1e154b07984451cf98dda76167cb6affa071', reply: 'That is the beginning of it, and the beginning is the part I did not have to hide. Keep going.' },
+    { hash: '46f30bc1fec7f192ab09b6a39760c6bb7b9543f69f7b0e89316fafc4580cd5e6', reply: 'Almost all of it. One record is still sitting there wrong.' },
   ],
   4: [
     { exact: 'CARPET', reply: 'Closer than you think. What colour, and what shape?' },
@@ -126,7 +126,7 @@ const FRAGMENTS: Record<number, { label: string; value: string }[]> = {
     { label: 'The toll at the bridge', value: '18 MINUTES' },
   ],
   3: [
-    { label: 'What the Curator names things in', value: 'NOT ENGLISH' },
+    { label: 'Records found altered in the archive', value: 'FOUR' },
     // never the literal answer: this build ships to the browser
     { label: 'What the sentence told you to do', value: 'LOOK FOR THE EMPTY SEAT' },
   ],
@@ -163,8 +163,8 @@ const PUZZLES: Json = {
     prompt: 'What was the Curator really saying?',
     intro: [
       'Two minutes and six seconds, recovered from the Curator’s laptop at 23:41, the night the closing talk disappeared from the servers.',
-      'Nothing on that screen is an accident, and nothing on it is labelled. The Curator does not name things in English — not the network, not the files, not the machine itself.',
-      'Everything that matters is already in frame. Some of it only stays there for a few seconds.',
+      'There is nothing written on that screen worth reading. What is worth watching is the hand: which pages it opens, which four cards it chooses, and the order it chooses them in.',
+      'A note is stuck to the bezel for the whole two minutes. It is the only thing in the recording the Curator wrote for themselves rather than for you.',
       'Watch it once at full speed. Then go back and stop it where you need to.',
     ],
   },
@@ -187,7 +187,7 @@ const PUZZLES: Json = {
     lines: [
       'You crossed my bridge in the dark and paid it in minutes.',
       'You watched my hands move on a screen I left running for you.',
-      'You read the names I gave my own things and worked out how late they were.',
+      'You found the four records I altered and worked out how late every letter in them was running.',
       'You named the thing every speaker stands on and nobody carries home.',
       'So here is the confession, since you have earned the right to be bored by it.',
       'I never stole the closing talk. There was nothing to steal. There was an idea, and an idea is not an object, so I did the only dishonest thing available to me: I hid it somewhere it would have to be worked for.',
@@ -205,9 +205,9 @@ const HINTS = [
   { id: 'h1-1', stage: 1, level: 1, minutes: 20, text: 'Slow walkers waste the least time when they waste it together.' },
   { id: 'h1-2', stage: 1, level: 2, minutes: 35, text: 'Somebody has to carry the lantern back, and it should always be somebody cheap.' },
   { id: 'h1-3', stage: 1, level: 3, minutes: 50, text: 'Ira and Dev go over first. Then ask yourself who walks the lantern back, and why it is not Ira every time.' },
-  { id: 'h3-1', stage: 3, level: 1, minutes: 20, text: 'Stop looking at what I did on that machine and look at what I called things. None of those names is a word.' },
-  { id: 'h3-2', stage: 3, level: 2, minutes: 35, text: 'A network, a file and the machine itself. The last name is not on the laptop at all — your own archive files every speaker under one.' },
-  { id: 'h3-3', stage: 3, level: 3, minutes: 50, text: 'Read the note stuck to my screen. Nothing I write arrives on time, and the bridge already told you exactly how late I am. Send every letter back that far.' },
+  { id: 'h3-1', stage: 3, level: 1, minutes: 20, text: 'Stop reading the biographies. Open the cards and read the records underneath them — every talk has one, and they should all look the same.' },
+  { id: 'h3-2', stage: 3, level: 2, minutes: 35, text: 'Four records carry a value that is not what that field is for. No two of them are wrong in the same field, and the order the archive lists them in is not the order they go in.' },
+  { id: 'h3-3', stage: 3, level: 3, minutes: 50, text: 'Every one of those four is a word running late, by exactly as many places as the bridge cost you. Walk each letter back that far, then arrange the four words into something a person could be told to do.' },
   { id: 'h4-1', stage: 4, level: 1, minutes: 20, text: 'I do not click at random. I never have.' },
   { id: 'h4-2', stage: 4, level: 2, minutes: 35, text: 'Repeat my four clicks on the Speakers page, in the order I made them, without opening anything else in between.' },
   { id: 'h4-3', stage: 4, level: 3, minutes: 50, text: 'Every speaker stands on the same shape. What colour is it, and what shape is it?' },

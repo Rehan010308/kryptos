@@ -24,11 +24,14 @@ export interface Speaker {
   /** Portrait in /public/speakers/. */
   photo: string;
   /**
-   * The archive's accession code for this talk. Seven of them were filed by
-   * the events team and read like accession codes. One was filed by the
-   * Curator, who does not file things in English. Nothing marks which.
+   * The archive's record for this talk: accession code, shelfmark, the short
+   * title it was catalogued under, and the state of its transcript.
+   *
+   * Most of these were filed by the events team and read like archive data.
+   * Four of them do not. Nothing in the markup marks which four, and no two
+   * of the four are wrong in the same field.
    */
-  ref: string;
+  record: { ref: string; shelfmark: string; catalogued: string; transcript: string };
 }
 
 export const config = {
@@ -74,7 +77,7 @@ export const config = {
       year: 2009,
       topic: 'Leadership',
       photo: 'speakers/simon-sinek.jpg',
-      ref: 'TX-09-0114',
+      record: { ref: 'TX-09-0114', shelfmark: 'TX-09-A3', catalogued: 'Start with why', transcript: 'Complete' },
     },
     {
       id: 'speaker-2',
@@ -85,7 +88,7 @@ export const config = {
       year: 2010,
       topic: 'Connection',
       photo: 'speakers/brene-brown.jpg',
-      ref: 'TX-10-0231',
+      record: { ref: 'TX-10-0231', shelfmark: 'TX-10-B7', catalogued: 'On vulnerability', transcript: 'Complete' },
     },
     {
       id: 'speaker-3',
@@ -96,7 +99,7 @@ export const config = {
       year: 2006,
       topic: 'Creativity',
       photo: 'speakers/ken-robinson.jpg',
-      ref: 'TD-06-0007',
+      record: { ref: 'TD-06-0007', shelfmark: 'TD-06-A1', catalogued: 'Schools and creativity', transcript: 'Complete' },
     },
     {
       id: 'speaker-4',
@@ -107,7 +110,7 @@ export const config = {
       year: 2012,
       topic: 'Psychology',
       photo: 'speakers/amy-cuddy.jpg',
-      ref: 'TG-12-0486',
+      record: { ref: 'TG-12-0486', shelfmark: 'TG-12-C4', catalogued: 'Posture and power', transcript: 'Complete' },
     },
     {
       id: 'speaker-5',
@@ -118,7 +121,7 @@ export const config = {
       year: 2009,
       topic: 'Interfaces',
       photo: 'speakers/pranav-mistry.jpg',
-      ref: 'TI-09-0092',
+      record: { ref: 'TI-09-0092', shelfmark: 'FWNWJ-09', catalogued: 'SixthSense', transcript: 'Complete' },
     },
     {
       id: 'speaker-6',
@@ -129,7 +132,7 @@ export const config = {
       year: 2008,
       topic: 'Neuroscience',
       photo: 'speakers/jill-bolte-taylor.jpg',
-      ref: 'TD-08-0051',
+      record: { ref: 'TD-08-0051', shelfmark: 'TD-08-B2', catalogued: 'Stroke of insight', transcript: 'Gap at 04:12 — KHGCW' },
     },
     {
       id: 'speaker-7',
@@ -140,7 +143,7 @@ export const config = {
       year: 2016,
       topic: 'Behaviour',
       photo: 'speakers/tim-urban.jpg',
-      ref: 'TD-16-0620',
+      record: { ref: 'KHWSCWJ', shelfmark: 'TD-16-D1', catalogued: 'On putting things off', transcript: 'Complete' },
     },
     {
       id: 'speaker-8',
@@ -151,7 +154,7 @@ export const config = {
       year: 2013,
       topic: 'Sound',
       photo: 'speakers/julian-treasure.jpg',
-      ref: 'KHGCW',
+      record: { ref: 'TG-13-0533', shelfmark: 'TG-13-A8', catalogued: 'OZG', transcript: 'Complete' },
     },
   ] as Speaker[],
 
@@ -183,9 +186,87 @@ export const STAGE_TITLES: Record<number, string> = {
 export const STAGE_BRIEFS: Record<number, string> = {
   1: 'Four speakers, one lantern, and a bridge that collects its toll in minutes.',
   2: 'Two minutes recovered from the Curator’s laptop. Nothing on that screen is an accident, and nothing on it is complete.',
-  3: 'Nothing on that laptop is named in English. The Curator says that is not carelessness.',
-  4: 'Our lineup has a seat nobody filled, and the recording already showed you how to reach it.',
+  3: 'Four records in the speaker archive are wrong, and they are wrong in the same way.',
+  4: 'Our lineup has a seat nobody filled. The recording already showed you how to reach it.',
   5: 'A word, and the exact moment it existed. Both are already in your hands.',
+};
+
+/**
+ * THE CASE NOTES — the four short pages between the five stages.
+ *
+ * Each one exists to answer three questions and nothing else: what the player
+ * just found, why it matters, and where to look next. None of them contains
+ * an answer, a method, or a count of anything.
+ */
+export interface CaseNote {
+  index: number;
+  /** Which stage's light the page is lit in. */
+  stage: number;
+  kicker: string;
+  title: string;
+  body: string[];
+  cta: string;
+  to: string;
+  aside?: string;
+}
+
+export const CASE_NOTES: Record<number, CaseNote> = {
+  1: {
+    index: 1,
+    stage: 2,
+    kicker: 'Recovered evidence',
+    title: 'What they left on the bridge',
+    body: [
+      'The four speakers reached the venue. Whoever was waiting for them did not.',
+      'A laptop was found on the far bank at 23:41, still awake, still recording its own screen. Our people pulled two minutes off it before the battery went. It is the only thing in this case that the Curator did not have time to tidy.',
+      'Watch it the way you would watch a stranger work: not for what is written, but for what they do, and the order they do it in.',
+    ],
+    cta: 'Open the recording',
+    to: '/hunt/recording',
+    aside: 'Two minutes. Nothing in it is an accident.',
+  },
+  2: {
+    index: 2,
+    stage: 3,
+    kicker: 'An incomplete archive',
+    title: 'The programme has been edited',
+    body: [
+      'We checked the running order against the archive this morning. They do not match, and the archive is the one that has been changed.',
+      'Four of the eight talks have a record that is wrong — not missing, not blank, wrong, and wrong in the same way as each other. Whoever did it did not delete anything. They replaced it, which is a far more confident thing to do.',
+      'Open the archive and read the records, not the biographies. Then read them again in a different order.',
+    ],
+    cta: 'Open the speaker archive',
+    to: '/speakers',
+    aside: 'Every record opens from a card.',
+  },
+  3: {
+    index: 3,
+    stage: 4,
+    kicker: 'The missing name',
+    title: 'Somebody was taken off the list',
+    body: [
+      'So the archive was not vandalised. It was corrected — by someone who believed a name on it did not belong there, and who removed it cleanly enough that nobody noticed for a year.',
+      'There is a seat in this year’s programme that was never filled and never explained. The recording already showed you how to reach it: the Curator went to this same archive, opened four cards, and closed them again. That was not browsing.',
+      'Go back and do what they did, in the order they did it.',
+    ],
+    cta: 'Return to the archive',
+    to: '/speakers',
+    aside: 'Watch the recording again if you need the order.',
+  },
+  4: {
+    index: 4,
+    stage: 5,
+    kicker: 'The Curator’s last note',
+    title: 'One more thing is still on that laptop',
+    body: [
+      'You have a name now, and a shape, and the length of both. What you do not have is the idea itself, which was the only thing anybody actually lost.',
+      'The Curator says it never left the recording. Four frames, they say — placed where nobody looks, at a moment you can work out rather than find.',
+      'Read the confession first. Everything you need to put a time on it is already on your evidence board.',
+    ],
+    cta: 'Read the confession',
+    to: '/hunt/confession',
+    aside: 'The recording is still open under Evidence.',
+  },
 };
 
 /** Where each stage lives on the site. */

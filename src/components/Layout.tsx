@@ -1,33 +1,121 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Volume2, VolumeX, X } from 'lucide-react';
+import { ChevronDown, Menu, Volume2, VolumeX, X } from 'lucide-react';
 import { config } from '../config';
 import { DEMO } from '../lib/api';
 import { stageDone, useSession } from '../lib/session';
 import { sound } from '../lib/sound';
+import { music } from '../lib/music';
 import type { TeamState } from '../lib/types';
 import { cx } from '../lib/util';
 import { Sigil, Wordmark } from './Brand';
 
+/**
+ * The sound control: one button that mutes the score, and a panel behind it
+ * holding the score's volume and the interface clicks as a separate switch.
+ *
+ * The recording's own volume is deliberately not in here. It belongs to the
+ * player, which has its own control, and the score ducks underneath it on its
+ * own so the two never need to be balanced by hand.
+ */
 export function SoundToggle({ className }: { className?: string }) {
-  const [on, setOn] = useState(sound.enabled);
+  const [musicOn, setMusicOn] = useState(music.enabled);
+  const [vol, setVol] = useState(music.volume);
+  const [fx, setFx] = useState(sound.enabled);
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+
+  useEffect(() => music.subscribe(() => { setMusicOn(music.enabled); setVol(music.volume); }), []);
+  useEffect(() => { const un = sound.subscribe(setFx); return () => { un(); }; }, []);
+
+  // click away, or escape, closes it
   useEffect(() => {
-    const unsub = sound.subscribe(setOn);
-    return () => { unsub(); };
-  }, []);
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onKey); };
+  }, [open]);
+
   return (
-    <button
-      type="button"
-      onClick={() => sound.setEnabled(!on)}
-      className={cx('inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-ash transition-colors hover:border-white/35 hover:text-paper', className)}
-      aria-pressed={on}
-      aria-label={on ? 'Turn interface sound off' : 'Turn interface sound on'}
-      title={on ? 'Interface sound on' : 'Interface sound off'}
-    >
-      {on ? <Volume2 size={15} /> : <VolumeX size={15} />}
-    </button>
+    <div ref={wrap} className={cx('relative', className)}>
+      <button
+        type="button"
+        onClick={() => { music.setEnabled(!musicOn); setOpen(true); }}
+        onContextMenu={(e) => { e.preventDefault(); setOpen((o) => !o); }}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-ash transition-colors hover:border-signal/50 hover:text-paper"
+        aria-pressed={musicOn}
+        aria-label={musicOn ? 'Mute the soundtrack' : 'Unmute the soundtrack'}
+        title={musicOn ? 'Sound on' : 'Sound off'}
+      >
+        {musicOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="absolute -bottom-0.5 -right-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-white/10 bg-void text-ash transition-colors hover:border-signal/50 hover:text-paper"
+        aria-label="Sound settings"
+        aria-expanded={open}
+      >
+        <ChevronDown size={10} />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="panel absolute right-0 top-12 z-50 w-64 p-4"
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.99 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            role="group"
+            aria-label="Sound settings"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="eyebrow text-[0.58rem]">Soundtrack</span>
+              <button
+                type="button"
+                onClick={() => music.setEnabled(!musicOn)}
+                className={cx('rounded-full border px-2.5 py-0.5 font-mono text-[0.6rem] transition-colors', musicOn ? 'border-signal/50 text-signal-soft' : 'border-line text-ash')}
+              >
+                {musicOn ? 'ON' : 'OFF'}
+              </button>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(vol * 100)}
+              onChange={(e) => music.setVolume(Number(e.target.value) / 100)}
+              disabled={!musicOn}
+              className="mt-3 h-1.5 w-full cursor-pointer appearance-none rounded-full accent-[#e01f3d] disabled:opacity-40"
+              style={{ background: `linear-gradient(to right, var(--color-signal) ${vol * 100}%, rgba(246,239,232,0.1) ${vol * 100}%)` }}
+              aria-label="Soundtrack volume"
+            />
+            <p className="mt-2 text-[0.68rem] leading-snug text-ash-dim">
+              The score steps back on its own while the recording is playing.
+            </p>
+
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-line-soft pt-3">
+              <span className="eyebrow text-[0.58rem]">Interface clicks</span>
+              <button
+                type="button"
+                onClick={() => sound.setEnabled(!fx)}
+                className={cx('rounded-full border px-2.5 py-0.5 font-mono text-[0.6rem] transition-colors', fx ? 'border-signal/50 text-signal-soft' : 'border-line text-ash')}
+              >
+                {fx ? 'ON' : 'OFF'}
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 

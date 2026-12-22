@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import { asset, config, type Speaker } from '../config';
@@ -11,10 +11,22 @@ import type { CuratorCard, StageContent } from '../lib/types';
 import { cx } from '../lib/util';
 import { Sigil } from '../components/Brand';
 import { AnswerForm, HintPanel, Modal, StageTracker, SuccessPanel } from '../components/HuntUI';
-import { CaseHeader, EvidenceBoard, NEXT_STEP, Transmission } from '../components/Investigation';
+import { CaseHeader, EvidenceBoard } from '../components/Investigation';
 import { Page } from '../components/Layout';
 
 const PATH_KEY = 'mi-curator-path';
+
+/**
+ * What the Curator says when four cards have been opened and they were not
+ * the four. Each line is deliberately uninformative: it confirms that the
+ * sequence is being watched and nothing else.
+ */
+const MISSES = [
+  'Four cards, and not one of them in the order I used. Try again — I am not counting your mistakes, only your last four.',
+  'No. You are opening them the way a person reads a page. I did not read that page.',
+  'Still wrong, and still free. Go back to the recording and watch my hand rather than my screen.',
+  'You are close enough to be irritating. The order is on the laptop, not in your instincts.',
+];
 
 /** A card that leans toward the pointer. Pure CSS 3D, no WebGL. */
 function useTilt(enabled: boolean) {
@@ -37,16 +49,18 @@ function useTilt(enabled: boolean) {
 }
 
 export default function Speakers() {
+  const navigate = useNavigate();
   const { team, token } = useSession();
   const reduce = useReducedMotion();
   const [open, setOpen] = useState<Speaker | null>(null);
   const [stage4, setStage4] = useState<StageContent[4] | null>(null);
   const [card, setCard] = useState<CuratorCard | null>(null);
   const [riddleOpen, setRiddleOpen] = useState(false);
-  const [transmission, setTransmission] = useState<string[] | null>(null);
   const [revealing, setRevealing] = useState(false);
   const [pulse, setPulse] = useState(0);
   const clicks = useRef<string[]>([]);
+  const [miss, setMiss] = useState<string | null>(null);
+  const missCount = useRef(0);
   const onStage4 = !!team?.unlocked.includes(4);
   const solved = !!team?.solved['4'];
 
@@ -80,6 +94,10 @@ export default function Speakers() {
     const hash = await sha256Hex(stage4.pathSalt + '|' + attempt.join('|'));
     if (hash !== stage4.pathHash) {
       logValidation({ stage: 'path', answer: attempt.map((p) => p.replace('speaker-', '')).join(' → '), verdict: 'wrong', message: 'Not the order the Curator clicked. Nothing revealed.' });
+      // one line, and it says nothing about which card or which position
+      setMiss(MISSES[missCount.current % MISSES.length]);
+      missCount.current += 1;
+      sound.play('wrong');
       return;
     }
     const rv = await api.revealCurator(token, attempt);
@@ -98,6 +116,7 @@ export default function Speakers() {
   }, [stage4, card, token, reduce]);
 
   const openSpeaker = (s: Speaker) => {
+    setMiss(null);
     setOpen(s);
     void recordClick(s.id);
   };
@@ -123,15 +142,44 @@ export default function Speakers() {
                 </div>
                 <SequenceMeter count={card ? 4 : pulse} total={stage4?.pathLength ?? 4} />
               </div>
-              <p className="mt-3 max-w-2xl text-sm text-ash">
-                {card
-                  ? 'You found the seat nobody filled. Open the card.'
-                  : 'Somewhere on this page is a seat nobody filled. You have already watched the Curator reach it.'}
-              </p>
+              {card ? (
+                <p className="mt-3 max-w-2xl text-sm text-ash">
+                  You found the seat nobody filled. Open the card.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-3 max-w-2xl text-[0.95rem] leading-relaxed text-paper/85">
+                    “The cursor never wandered. Every card it opened, it opened on purpose, and it closed each one
+                    before it reached for the next. The archive still remembers the order I touched them in — so does
+                    the recording, if you would rather watch it again than guess.”
+                  </p>
+                  <p className="mt-3 text-[0.72rem] uppercase tracking-[0.22em] text-ash-dim">The Curator</p>
+                  <p className="mt-4 max-w-2xl text-sm text-ash">
+                    Open four cards in the order the Curator opened them. Opening the wrong one costs you nothing —
+                    keep going and the four most recent are the ones that count.
+                  </p>
+                </>
+              )}
             </div>
             <HintPanel stage={4} />
           </div>
         )}
+
+        <AnimatePresence>
+          {miss && !card && (
+            <motion.div
+              className="mt-4"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <div className="rounded-xl border border-refuse/35 bg-refuse/[0.05] px-4 py-3 prose-curator text-[0.86rem] text-paper/85">
+                {miss}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {config.speakers.map((s, i) => (
@@ -183,14 +231,31 @@ export default function Speakers() {
             </div>
             <h3 className="mt-7 text-lg font-semibold text-paper">{open.talk}</h3>
             <p className="mt-2 text-ash">{open.description}</p>
-            <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line-soft pt-5 text-[0.82rem] sm:grid-cols-3">
-              {[['Event', open.event], ['Year', String(open.year)], ['Archive ref.', open.ref]].map(([k, v]) => (
-                <div key={k}>
-                  <dt className="eyebrow text-[0.58rem]">{k}</dt>
-                  <dd className="mt-1 font-mono text-paper">{v}</dd>
-                </div>
-              ))}
-            </dl>
+            {/*
+              The catalogue record, rendered exactly the same way for every
+              speaker. Four of the eight carry a value that is not what that
+              field is supposed to hold, and nothing here says which: no
+              highlight, no tooltip, no ordering, no label.
+            */}
+            <section className="mt-8 rounded-xl border border-line-soft bg-paper/[0.015] p-4 sm:p-5">
+              <header className="mb-3 flex items-center justify-between gap-3">
+                <span className="eyebrow text-[0.58rem]">Catalogue record</span>
+                <span className="font-mono text-[0.62rem] text-ash-dim">{open.event} · {open.year}</span>
+              </header>
+              <dl className="grid grid-cols-1 gap-x-8 gap-y-2.5 text-[0.82rem] sm:grid-cols-2">
+                {[
+                  ['Accession', open.record.ref],
+                  ['Shelfmark', open.record.shelfmark],
+                  ['Catalogued as', open.record.catalogued],
+                  ['Transcript', open.record.transcript],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex items-baseline justify-between gap-4 border-b border-line-soft/60 pb-2 last:border-0 sm:last:border-b">
+                    <dt className="shrink-0 text-ash">{k}</dt>
+                    <dd className="truncate text-right font-mono text-paper" title={v}>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
             <button type="button" className="btn btn-ghost mt-8" onClick={() => setOpen(null)}>Close</button>
           </div>
         )}
@@ -216,7 +281,7 @@ export default function Speakers() {
             <div className="mt-8">
               {solved ? (
                 <SuccessPanel
-                  lines={transmission ?? ['You stood where every speaker stands. One door left.']}
+                  lines={['You stood where every speaker stands. One door left.']}
                   action={<Link to="/hunt/confession" className="btn btn-primary">Open the confession <ArrowRight size={16} /></Link>}
                 />
               ) : (
@@ -225,7 +290,7 @@ export default function Speakers() {
                   large
                   fields={[{ name: 'answer', label: 'Name it', placeholder: 'TWOWORDS', hint: 'Two words, written as one.' }]}
                   submitLabel="Open the last door"
-                  onCorrect={(r) => { setRiddleOpen(false); setTransmission(r.message); }}
+                  onCorrect={(r) => { setRiddleOpen(false); navigate('/hunt/note/4', { state: { lines: r.message } }); }}
                 />
               )}
             </div>
@@ -233,12 +298,6 @@ export default function Speakers() {
         )}
       </Modal>
 
-      <Transmission
-        open={!!transmission}
-        lines={transmission ?? []}
-        next={NEXT_STEP.confession}
-        onClose={() => setTransmission(null)}
-      />
     </Page>
   );
 }
@@ -374,16 +433,31 @@ function CuratorCardView({ card, onOpen, index }: { card: CuratorCard; onOpen: (
   );
 }
 
-/** Four quiet dots: how many cards you have opened in a row. No order shown. */
+/**
+ * How many cards have been opened in a row, and nothing else: never which
+ * cards, never whether they were the right ones. It exists so the player can
+ * see that opening cards is being counted at all.
+ */
 function SequenceMeter({ count, total }: { count: number; total: number }) {
   return (
-    <div className="flex items-center gap-2" title="Cards opened in this run">
-      <span className="eyebrow text-[0.6rem]">sequence</span>
-      <div className="flex gap-1.5">
-        {Array.from({ length: total }).map((_, i) => (
-          <span key={i} className={cx('h-1.5 w-5 rounded-full transition-colors duration-300', i < Math.min(count, total) ? 'bg-signal' : 'bg-line')} />
-        ))}
+    <div className="shrink-0 text-right">
+      <div className="flex items-center justify-end gap-2">
+        <span className="eyebrow text-[0.6rem]">cards opened</span>
+        <div className="flex gap-1.5" role="img" aria-label={`${Math.min(count, total)} of ${total} cards opened in a row`}>
+          {Array.from({ length: total }).map((_, i) => (
+            <span
+              key={i}
+              className={cx(
+                'h-1.5 w-5 rounded-full transition-all duration-300',
+                i < Math.min(count, total) ? 'bg-signal shadow-[0_0_10px_var(--color-signal-glow)]' : 'bg-line',
+              )}
+            />
+          ))}
+        </div>
       </div>
+      <span className="mt-1.5 block font-mono text-[0.6rem] text-ash-dim">
+        {count >= total ? 'the last four are being read' : `${total - Math.min(count, total)} more`}
+      </span>
     </div>
   );
 }

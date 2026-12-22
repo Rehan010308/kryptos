@@ -10,7 +10,7 @@ import { cx, dateTime } from '../lib/util';
 import { DecodeText, RecIndicator, Relic, Spinner, Horizon, Wordmark } from '../components/Brand';
 import { AnswerForm, Countdown, CuratorReply, HintPanel, PuzzleBlocks, StageTracker, SuccessPanel } from '../components/HuntUI';
 import { BridgeScene } from '../components/BridgeScene';
-import { EvidenceBoard, NEXT_STEP, Objective, Transmission } from '../components/Investigation';
+import { EvidenceBoard, Objective } from '../components/Investigation';
 import { Page } from '../components/Layout';
 
 export default function Hunt() {
@@ -312,10 +312,10 @@ function Trail() {
 
 /* --------------------------------------------------------- stage 1 panel */
 function Bridge() {
+  const navigate = useNavigate();
   const { team, token, status } = useSession();
   const [content, setContent] = useState<StageContent[1] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [transmission, setTransmission] = useState<string[] | null>(null);
   const visible = !!team && !!token && status?.state !== 'scheduled';
   const waiting = !visible;
 
@@ -352,7 +352,7 @@ function Bridge() {
             </div>
             {solved ? (
               <SuccessPanel
-                lines={transmission ?? ['The bridge is behind you. What you recovered is on your evidence board.', 'Next: the recording. Everything on that screen was done on purpose.']}
+                lines={['The bridge is behind you. What you recovered is on your evidence board.', 'Next: the recording. Everything on that screen was done on purpose.']}
                 action={<Link to="/hunt/recording" className="btn btn-primary">Open the recording <ArrowRight size={16} /></Link>}
               />
             ) : (
@@ -363,7 +363,7 @@ function Bridge() {
                   disabled={waiting}
                   fields={[{ name: 'answer', label: 'Your key', placeholder: 'e.g. WORD00', hint: 'A word and a number, run together. Capitals and spaces do not matter.' }]}
                   submitLabel="Unlock"
-                  onCorrect={(r) => setTransmission(r.message)}
+                  onCorrect={(r) => navigate('/hunt/note/1', { state: { lines: r.message } })}
                 />
               </div>
             )}
@@ -376,12 +376,6 @@ function Bridge() {
         </div>
       </div>
 
-      <Transmission
-        open={!!transmission}
-        lines={transmission ?? []}
-        next={NEXT_STEP.recording}
-        onClose={() => setTransmission(null)}
-      />
     </section>
   );
 }

@@ -13,6 +13,7 @@ import {
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Maximize2, Minimize2, Pause, Play, RotateCcw, Volume2, VolumeX,
 } from 'lucide-react';
 import { cx, timecode } from '../lib/util';
+import { music } from '../lib/music';
 import { Sigil, Spinner } from './Brand';
 
 export const FRAME = 1 / 30;
@@ -31,6 +32,11 @@ export function parseVideo(url: string): Source {
 
 const SPEEDS = [0.25, 0.5, 1, 1.5];
 
+/** Whatever happens, the score comes back when this player goes away. */
+function useUnduckOnUnmount() {
+  useEffect(() => () => { music.duck(1); }, []);
+}
+
 export function EvidencePlayer({
   src, poster, label = 'curator-laptop', onTimeUpdate,
 }: {
@@ -48,6 +54,7 @@ export function EvidencePlayer({
   const [duration, setDuration] = useState(0);
   const [buffered, setBuffered] = useState(0);
   const [muted, setMuted] = useState(false);
+  useUnduckOnUnmount();
   const [rate, setRate] = useState(1);
   const [full, setFull] = useState(false);
   const [plays, setPlays] = useState(0);
@@ -170,10 +177,16 @@ export function EvidencePlayer({
             playsInline
             preload="metadata"
             controlsList="nodownload"
-            onLoadedMetadata={(e) => { setDuration(e.currentTarget.duration); setReady(true); }}
-            onPlay={() => { setPlaying(true); setPlays((p) => p + 1); }}
-            onPause={() => setPlaying(false)}
-            onEnded={() => setPlaying(false)}
+            onLoadedMetadata={(e) => {
+              setDuration(e.currentTarget.duration);
+              setReady(true);
+              // a recovered laptop recording, not a trailer: start it low
+              e.currentTarget.volume = 0.55;
+            }}
+            // the score gets out of the recording's way, and comes back after
+            onPlay={() => { setPlaying(true); setPlays((p) => p + 1); music.duck(0.12); }}
+            onPause={() => { setPlaying(false); music.duck(1); }}
+            onEnded={() => { setPlaying(false); music.duck(1); }}
             onTimeUpdate={(e) => { if (!playing) { setT(e.currentTarget.currentTime); onTimeUpdate?.(e.currentTarget.currentTime); } }}
             onProgress={(e) => {
               const v = e.currentTarget;

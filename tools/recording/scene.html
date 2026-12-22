@@ -64,13 +64,14 @@ const INK = '#07070a';
 const PAPER = '#eceef2';
 
 /*
- * Three things on this laptop are not named in English. None of them is
- * presented as a puzzle: they are a wireless network, a file, and the machine
- * itself. The fourth is an accession code in the site's own speaker archive.
+ * Nothing on this laptop is a clue in itself. What the recording carries is
+ * behaviour: which four cards the Curator opens, in which order, and the note
+ * stuck to the bezel about running late. The encrypted words live in the
+ * speaker archive on the site, not here.
  */
-const NETWORK = 'XAFV LZW';      // the network the laptop is joined to
-const CLIP = 'KHWSCWJ';          // a file in the closing-talk folder
-const HOSTNAME = 'OZG-FWNWJ';    // what the machine calls itself
+const NETWORK = 'venue-guest';
+const CLIP = 'run_through';
+const HOSTNAME = 'curator-laptop';
 
 /* ---------------------------------------------------------------- helpers */
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -558,16 +559,17 @@ function notesApp(t) {
        * of. It is the only place the network name is set large, and it is on
        * screen for eight seconds before it is deleted.
        */
-      const label = 'wifi again: ';
+      const label = 'they will not miss ';
       const lShown = t >= 58.2 ? Math.floor(clamp((t - 58.2) / 1.1, 0, 1) * label.length) : 0;
-      let shown = t >= 59.8 ? Math.floor(clamp((t - 59.8) / 2.2, 0, 1) * NETWORK.length) : 0;
+      const LINE = 'one name';
+      let shown = t >= 59.8 ? Math.floor(clamp((t - 59.8) / 2.2, 0, 1) * LINE.length) : 0;
       let lab = label.slice(0, lShown);
       if (t >= 68.6) {
         const d = clamp((t - 68.6) / 1.4, 0, 1);
-        shown = Math.floor(NETWORK.length * (1 - Math.min(1, d * 1.6)));
+        shown = Math.floor(LINE.length * (1 - Math.min(1, d * 1.6)));
         lab = label.slice(0, Math.floor(label.length * (1 - clamp((d - 0.6) / 0.4, 0, 1))));
       }
-      const body = NETWORK.slice(0, shown);
+      const body = LINE.slice(0, shown);
       g.font = `400 38px ${SANS}`;
       const labW = g.measureText(lab).width;
       text(lab, bx + 48, by + 180, { font: SANS, size: 38, weight: 400, color: '#8b8f99' });
@@ -581,7 +583,7 @@ function notesApp(t) {
         g.fillRect(bx + 60 + labW + wdt, by + 146, 4, 42);
       }
       if (t >= 63 && t < 68.4) {
-        text('keeps dropping out', bx + 48, by + 258, { font: SANS, size: 17, color: '#4e525b' });
+        text('nobody reads a running order twice', bx + 48, by + 258, { font: SANS, size: 17, color: '#4e525b' });
       }
     }, { titleRight: 'autosaved' });
   });

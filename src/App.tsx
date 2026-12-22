@@ -1,8 +1,9 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { config } from './config';
 import { SessionProvider, useSession } from './lib/session';
+import { intensityFor, music } from './lib/music';
 import { Atmosphere, Cursor } from './components/Atmosphere';
 import { Footer, Nav, SkipLink, StatusRibbon } from './components/Layout';
 import { Spinner } from './components/Brand';
@@ -13,6 +14,7 @@ import { TestPanel } from './components/TestPanel';
 import Hunt from './pages/Hunt';
 
 const Recording = lazy(() => import('./pages/Recording'));
+const Note = lazy(() => import('./pages/Note'));
 const Speakers = lazy(() => import('./pages/Speakers'));
 const Confession = lazy(() => import('./pages/Confession'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
@@ -31,6 +33,23 @@ function Rail() {
   return <StageRail team={team} active={active} />;
 }
 
+/** Starts the score once, on the first interaction the browser will accept. */
+function Score() {
+  const loc = useLocation();
+  useEffect(() => {
+    const go = () => music.start();
+    const opts = { once: true, passive: true } as AddEventListenerOptions;
+    window.addEventListener('pointerdown', go, opts);
+    window.addEventListener('keydown', go, opts);
+    return () => {
+      window.removeEventListener('pointerdown', go);
+      window.removeEventListener('keydown', go);
+    };
+  }, []);
+  useEffect(() => { music.setIntensity(intensityFor(loc.pathname)); }, [loc.pathname]);
+  return null;
+}
+
 function AnimatedRoutes() {
   const location = useLocation();
   return (
@@ -41,6 +60,7 @@ function AnimatedRoutes() {
             <Route path="/" element={<Navigate to="/hunt" replace />} />
             <Route path="/hunt" element={<Hunt />} />
             <Route path="/hunt/recording" element={<Recording />} />
+            <Route path="/hunt/note/:n" element={<Note />} />
             <Route path="/speakers" element={<Speakers />} />
             <Route path="/hunt/confession" element={<Confession />} />
             <Route path="/hunt/leaderboard" element={<Leaderboard />} />
@@ -68,6 +88,7 @@ export default function App() {
           <Atmosphere />
           <Cursor />
           <Overture />
+          <Score />
           <Nav />
           <StatusRibbon />
           <Rail />

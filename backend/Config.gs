@@ -148,8 +148,8 @@ var FRAGMENTS = {
     { label: 'What it is once the lights go down', value: 'ONLY CARPET' },
   ],
   5: [
-    { label: 'The recovered idea', value: 'ECHO' },
-    { label: 'The moment it existed', value: '1:27' },
+    { label: 'The recovered idea', value: 'SPOKEN ONCE, NEVER HEARD' },
+    { label: 'The moment it existed', value: 'ONE FRAME OF TWO MINUTES' },
   ],
 };
 

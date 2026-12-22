@@ -184,7 +184,7 @@ function FinalReveal({ finish, onClose }: { finish: Finish; onClose: () => void 
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [onClose]);
 
-  const word = `${finish.word}.`;
+  const word = `${finish.word || 'THE IDEA'}.`;
   return (
     <motion.div
       className="fixed inset-0 z-[65] overflow-y-auto bg-black"
@@ -249,7 +249,7 @@ function FinalReveal({ finish, onClose }: { finish: Finish; onClose: () => void 
           <Wordmark className="text-2xl" />
         </motion.div>
 
-        <h2 className="flex font-display text-[clamp(4rem,19vw,12rem)] font-normal leading-[0.95] tracking-[0.06em]" aria-label={finish.word}>
+        <h2 className="flex font-display text-[clamp(4rem,19vw,12rem)] font-normal leading-[0.95] tracking-[0.06em]" aria-label={finish.word || 'The idea'}>
           {word.split('').map((c, i) => (
             <motion.span
               key={i}

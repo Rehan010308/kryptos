@@ -117,7 +117,7 @@ export function EvidenceBoard({ team, className, compact = false }: { team: Team
   const stages = [1, 3, 4, 5];
   const labels: Record<number, string> = {
     1: 'From the bridge',
-    3: 'From the laptop',
+    3: 'From the archive',
     4: 'From the circle',
     5: 'The confession',
   };

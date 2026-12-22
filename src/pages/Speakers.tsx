@@ -127,7 +127,7 @@ export default function Speakers() {
         <CaseHeader
           stage={4}
           title="Speakers"
-          lead="The voices on our red circle this year. Select a speaker to read about their talk."
+          lead="Everyone who was scheduled to speak this year. Open a card to read the talk and the archive record filed under it."
           team={team}
           aside={team && onStage4 ? <StageTracker team={team} active={4} /> : undefined}
         />

@@ -13,7 +13,7 @@ import { config } from '../config';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-interface DemoTeam { id: string; pin: string; name: string; s1: string; s3: string; s4: string; s5: string; tries: number }
+interface DemoTeam { id: string; pin: string; name: string; s1: string; s3: string; s4: string; s5: string; tries: number; word?: string }
 interface DemoOptions {
   /** Testing convenience: don't burn the five final-answer attempts. */
   unlimitedTries: boolean;
@@ -43,7 +43,15 @@ const ANSWER_HASH: Record<number, string> = {
   4: '937b7f2c8bfacf3bf2daddefa54e325c0945a21608e29fcaf7d8952cefa4c9f0',
   5: '23c3bebf31826568ef891d4c8f852b3875d2e5beff0ca44e02bd310c892c0923',
 };
-const FINAL_SECONDS = 87;
+// The accepted moment, to the second, with one second of slack either side.
+// Kept as hashes so the number is not sitting in the bundle next to the word.
+const FINAL_SECOND_HASHES = [
+  '434c9b5ae514646bbd91b50032ca579efec8f22bf0b4aac12e65997c418e0dd6',
+  'bdd2d3af3a5a1213497d4f1f7bfcda898274fe9cb5401bbc0190885664708fc2',
+  '8b940be7fb78aaa6b6567dd7a3987996947460df1c668e698eb92ca77e425349',
+];
+const momentIsRight = async (secs: number) =>
+  FINAL_SECOND_HASHES.includes(await sha256Hex(String(Math.round(secs))));
 const NEXT: Record<number, string> = { 1: 'recording', 3: 'speakers', 4: 'confession' };
 const NEEDS: Record<number, number> = { 1: 0, 3: 1, 4: 3, 5: 4 };
 
@@ -135,8 +143,8 @@ const FRAGMENTS: Record<number, { label: string; value: string }[]> = {
     { label: 'What it is once the lights go down', value: 'ONLY CARPET' },
   ],
   5: [
-    { label: 'The recovered idea', value: 'ECHO' },
-    { label: 'The moment it existed', value: '1:27' },
+    { label: 'The recovered idea', value: 'SPOKEN ONCE, NEVER HEARD' },
+    { label: 'The moment it existed', value: 'ONE FRAME OF TWO MINUTES' },
   ],
 };
 
@@ -294,7 +302,9 @@ function teamState(s: DemoState, t: DemoTeam) {
     solved: { 1: t.s1 || null, 3: t.s3 || null, 4: t.s4 || null, 5: t.s5 || null },
     unlocked: unlocked(t), fragments,
     finalTriesLeft: Math.max(0, 5 - t.tries), unlimitedTries: s.options.unlimitedTries,
-    finish: t.s5 ? { at: t.s5, rank: rank(s, t), teamName: t.name, word: 'ECHO', lines: SUCCESS[5] } : null,
+    // the word is whatever this team submitted and had accepted, so the
+    // answer itself is never a string in the shipped bundle
+    finish: t.s5 ? { at: t.s5, rank: rank(s, t), teamName: t.name, word: t.word ?? '', lines: SUCCESS[5] } : null,
   };
 }
 
@@ -453,11 +463,12 @@ export async function handle(req: Json): Promise<Json> {
       if (t.s5) { log(t.id, 5, answer, String(req.time), 'REPEAT'); const ts = teamState(s, t); return save(ok({ correct: true, repeat: true, message: SUCCESS[5], finish: ts.finish, state: ts })); }
       if (!s.options.unlimitedTries && t.tries >= 5) { log(t.id, 5, answer, String(req.time), 'NO_TRIES'); return save(fail('NO_TRIES', 'You have used all 5 attempts. The idea stays with me.', { state: teamState(s, t) })); }
       t.tries += 1;
-      const correct = (await sha256Hex(n)) === ANSWER_HASH[5] && Math.abs(secs - FINAL_SECONDS) <= 1;
+      const correct = (await sha256Hex(n)) === ANSWER_HASH[5] && (await momentIsRight(secs));
       log(t.id, 5, answer, String(req.time), correct);
       if (correct) {
         const latest = Math.max(0, ...s.teams.filter((o) => o.s5).map((o) => Date.parse(o.s5)));
         t.s5 = new Date(Math.max(Date.now(), latest + 1)).toISOString();
+        t.word = n;
         const ts = teamState(s, t);
         return save(ok({ correct: true, message: SUCCESS[5], finish: ts.finish, state: ts }));
       }

@@ -14,7 +14,7 @@ import { STAGE_BRIEFS, STAGE_ROUTES, STAGE_TITLES } from '../config';
 import { currentStage, stageDone } from '../lib/session';
 import type { Fragment, TeamState } from '../lib/types';
 import { cx } from '../lib/util';
-import { Sigil } from './Brand';
+import { Sigil, SplitText } from './Brand';
 import { CuratorReply } from './HuntUI';
 
 /* ================================================================== rail */
@@ -306,14 +306,7 @@ export function CaseHeader({
             <span className="accent-rule hidden w-16 sm:block" />
             <span className="eyebrow text-[0.62rem]">{done ? 'cleared' : 'active'}</span>
           </motion.div>
-          <motion.h1
-            className="mt-5 display"
-            initial={{ opacity: 0, y: 12, filter: 'blur(6px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.9, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {title}
-          </motion.h1>
+          <SplitText as="h1" text={title} className="mt-5 display" delay={0.12} key={title} />
           {lead && (
             <motion.p
               className="mt-4 max-w-2xl text-ash"

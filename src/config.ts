@@ -27,9 +27,9 @@ export interface Speaker {
    * The archive's record for this talk: accession code, shelfmark, the short
    * title it was catalogued under, and the state of its transcript.
    *
-   * Most of these were filed by the events team and read like archive data.
-   * Four of them do not. Nothing in the markup marks which four, and no two
-   * of the four are wrong in the same field.
+   * This is the repaired archive — every record here is the one the events
+   * team restored the morning after. Four of them were not these values on
+   * the night, and the only copy of what they said instead is the recording.
    */
   record: { ref: string; shelfmark: string; catalogued: string; transcript: string };
 }
@@ -121,7 +121,7 @@ export const config = {
       year: 2009,
       topic: 'Interfaces',
       photo: 'speakers/pranav-mistry.jpg',
-      record: { ref: 'TI-09-0092', shelfmark: 'FWNWJ-09', catalogued: 'SixthSense', transcript: 'Complete' },
+      record: { ref: 'TI-09-0092', shelfmark: 'TI-09-C2', catalogued: 'SixthSense', transcript: 'Complete' },
     },
     {
       id: 'speaker-6',
@@ -132,7 +132,7 @@ export const config = {
       year: 2008,
       topic: 'Neuroscience',
       photo: 'speakers/jill-bolte-taylor.jpg',
-      record: { ref: 'TD-08-0051', shelfmark: 'TD-08-B2', catalogued: 'Stroke of insight', transcript: 'Gap at 04:12 — KHGCW' },
+      record: { ref: 'TD-08-0051', shelfmark: 'TD-08-B2', catalogued: 'Stroke of insight', transcript: 'Complete' },
     },
     {
       id: 'speaker-7',
@@ -143,7 +143,7 @@ export const config = {
       year: 2016,
       topic: 'Behaviour',
       photo: 'speakers/tim-urban.jpg',
-      record: { ref: 'KHWSCWJ', shelfmark: 'TD-16-D1', catalogued: 'On putting things off', transcript: 'Complete' },
+      record: { ref: 'TD-16-0774', shelfmark: 'TD-16-D1', catalogued: 'On putting things off', transcript: 'Complete' },
     },
     {
       id: 'speaker-8',
@@ -154,7 +154,7 @@ export const config = {
       year: 2013,
       topic: 'Sound',
       photo: 'speakers/julian-treasure.jpg',
-      record: { ref: 'TG-13-0533', shelfmark: 'TG-13-A8', catalogued: 'OZG', transcript: 'Complete' },
+      record: { ref: 'TG-13-0533', shelfmark: 'TG-13-A8', catalogued: 'On being listened to', transcript: 'Complete' },
     },
   ] as Speaker[],
 
@@ -186,7 +186,7 @@ export const STAGE_TITLES: Record<number, string> = {
 export const STAGE_BRIEFS: Record<number, string> = {
   1: 'Four speakers, one lantern, and a bridge that collects its toll in minutes.',
   2: 'Two minutes recovered from the Curator’s laptop. Nothing on that screen is an accident, and nothing on it is complete.',
-  3: 'Four records in the speaker archive are wrong, and they are wrong in the same way.',
+  3: 'The Curator opened four records on camera. Every one of them had been altered, and they were altered in the same way.',
   4: 'Our lineup has a seat nobody filled. The recording already showed you how to reach it.',
   5: 'A word, and the exact moment it existed. Both are already in your hands.',
 };
@@ -218,8 +218,8 @@ export const CASE_NOTES: Record<number, CaseNote> = {
     title: 'What they left on the bridge',
     body: [
       'The four speakers reached the venue. Whoever was waiting for them did not.',
-      'A laptop was found on the far bank at 23:41, still awake, still recording its own screen. Our people pulled two minutes off it before the battery went. It is the only thing in this case that the Curator did not have time to tidy.',
-      'Watch it the way you would watch a stranger work: not for what is written, but for what they do, and the order they do it in.',
+      'A laptop was found on the far bank at 23:41, still awake, still recording its own screen. Our people pulled two minutes off it before the battery went. It is the only thing in this case the Curator did not have time to tidy.',
+      'Watch it the way you would watch a stranger work: not for what is written, but for what they open, and what is filed inside it.',
     ],
     cta: 'Open the recording',
     to: '/hunt/recording',
@@ -227,34 +227,20 @@ export const CASE_NOTES: Record<number, CaseNote> = {
   },
   2: {
     index: 2,
-    stage: 3,
-    kicker: 'An incomplete archive',
-    title: 'The programme has been edited',
-    body: [
-      'We checked the running order against the archive this morning. They do not match, and the archive is the one that has been changed.',
-      'Four of the eight talks have a record that is wrong — not missing, not blank, wrong, and wrong in the same way as each other. Whoever did it did not delete anything. They replaced it, which is a far more confident thing to do.',
-      'Open the archive and read the records, not the biographies. Then read them again in a different order.',
-    ],
-    cta: 'Open the speaker archive',
-    to: '/speakers',
-    aside: 'Every record opens from a card.',
-  },
-  3: {
-    index: 3,
     stage: 4,
-    kicker: 'The missing name',
-    title: 'Somebody was taken off the list',
+    kicker: 'The seal comes off',
+    title: 'The archive will open for you now',
     body: [
-      'So the archive was not vandalised. It was corrected — by someone who believed a name on it did not belong there, and who removed it cleanly enough that nobody noticed for a year.',
-      'There is a seat in this year’s programme that was never filled and never explained. The recording already showed you how to reach it: the Curator went to this same archive, opened four cards, and closed them again. That was not browsing.',
-      'Go back and do what they did, in the order they did it.',
+      'That sentence was not a riddle. It was an instruction, and it was addressed to whoever eventually read it.',
+      'The speaker archive has been sealed since the night of the event — we were not about to leave it open while somebody was quietly editing it. The records in it were repaired the morning after, which is why nothing in them looks wrong any more. The only copy of what they said that night is the one you have just been reading.',
+      'It is open to you now. There is a seat in this year’s programme that was never filled and never explained, and the recording already showed you how to reach it: the Curator went to this same archive, opened four cards, and closed each one behind them. That was not browsing.',
     ],
-    cta: 'Return to the archive',
+    cta: 'Unseal the speaker archive',
     to: '/speakers',
     aside: 'Watch the recording again if you need the order.',
   },
-  4: {
-    index: 4,
+  3: {
+    index: 3,
     stage: 5,
     kicker: 'The Curator’s last note',
     title: 'One more thing is still on that laptop',
@@ -267,6 +253,7 @@ export const CASE_NOTES: Record<number, CaseNote> = {
     to: '/hunt/confession',
     aside: 'The recording is still open under Evidence.',
   },
+
 };
 
 /** Where each stage lives on the site. */

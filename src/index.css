@@ -10,8 +10,10 @@
    four times in the entire experience, once per recovered piece of evidence,
    which is the only reason it reads as a discovery when it does.
 
-   Two typefaces: Cormorant/EB Garamond for display, Inter for anything that
-   has to be read quickly, JetBrains Mono for the Curator's own voice.
+   Fraunces for display, cut at its largest optical size with the wonk axis
+   on; Instrument Sans for anything that has to be read quickly; JetBrains
+   Mono for the Curator's own voice; and Cormorant, kept for the wordmark
+   alone, because that mark is the brand and it is in the recording.
    ========================================================================== */
 
 @theme {
@@ -61,8 +63,10 @@
   --color-ash: #9a8f93;
   --color-ash-dim: #665b61;
 
-  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Cormorant Garamond Variable', 'EB Garamond Variable', 'Cormorant Garamond', Garamond, 'Times New Roman', serif;
+  --font-sans: 'Instrument Sans Variable', 'Instrument Sans', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  /* EB Garamond stays in the stack: Fraunces carries no Greek either. */
+  --font-display: 'Fraunces Variable', 'EB Garamond Variable', Georgia, 'Times New Roman', serif;
+  --font-wordmark: 'Cormorant Garamond Variable', 'EB Garamond Variable', 'Cormorant Garamond', Garamond, 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   --text-display: clamp(3.2rem, 12vw, 10rem);
@@ -220,22 +224,38 @@
 
 @layer components {
   /* ================================================================ display */
+  /*
+   * opsz 144 is the display cut: thin hairlines, wide bowls, the contrast a
+   * face like this is drawn for. SOFT 0 keeps the terminals sharp. WONK 1 is
+   * the whole reason for choosing Fraunces — the leaning 'g' and the splayed
+   * 'y' are what stop a headline reading as a default serif.
+   */
   .display {
     font-family: var(--font-display);
     font-weight: 400;
+    font-variation-settings: 'opsz' 144, 'SOFT' 0, 'WONK' 1;
     font-size: var(--text-title);
-    line-height: 1.04;
-    letter-spacing: 0.004em;
+    line-height: 0.98;
+    letter-spacing: -0.014em;
     color: var(--color-paper);
   }
   .display-sm {
     font-family: var(--font-display);
     font-weight: 400;
+    font-variation-settings: 'opsz' 72, 'SOFT' 10, 'WONK' 1;
     font-size: var(--text-heading);
-    line-height: 1.1;
-    letter-spacing: 0.006em;
+    line-height: 1.06;
+    letter-spacing: -0.008em;
   }
-  .serif { font-family: var(--font-display); font-weight: 400; }
+  /* Running serif text wants the text cut, not the display one. */
+  .serif {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-variation-settings: 'opsz' 14, 'SOFT' 24, 'WONK' 0;
+  }
+  /* Tailwind's font-display utility resolves to the same family; give it the
+     display cut too, so a heading set with the utility matches .display. */
+  .font-display { font-variation-settings: 'opsz' 120, 'SOFT' 6, 'WONK' 1; }
 
   /* =================================================================== glass */
   /*
@@ -305,9 +325,11 @@
     display: inline-block;
     font-size: 0.68rem;
     font-weight: 500;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
     color: var(--color-ash);
+    /* the trailing letterspace throws small caps off their own left edge */
+    text-indent: 0.11em;
   }
 
   .rule {
@@ -320,7 +342,7 @@
   .wordmark {
     display: inline-flex;
     align-items: baseline;
-    font-family: var(--font-display);
+    font-family: var(--font-wordmark);
     font-weight: 400;
     letter-spacing: 0.16em;
     /* the trailing letterspace would push the mark off-centre */
@@ -461,11 +483,21 @@
     font-size: 0.95rem;
     font-weight: 500;
     letter-spacing: -0.008em;
-    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.35s ease, transform 0.18s var(--ease-out-expo), opacity 0.2s;
+    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.35s ease, transform 0.3s var(--ease-settle), opacity 0.2s;
     white-space: nowrap;
+    /*
+     * One transform, two contributors: --px/--py are written by the pointer
+     * (see Atmosphere) so the control leans toward the hand reaching for it,
+     * and --lift is the hover rise. Composing them here is what stops one
+     * silently cancelling the other.
+     */
+    --px: 0;
+    --py: 0;
+    --lift: 0px;
+    transform: translate3d(calc(var(--px) * 1px), calc(var(--py) * 1px + var(--lift)), 0);
   }
-  .btn:not(:disabled):hover { transform: translateY(-1px); }
-  .btn:not(:disabled):active { transform: translateY(0); }
+  .btn:not(:disabled):hover { --lift: -1.5px; }
+  .btn:not(:disabled):active { --lift: 0.5px; }
   .btn:disabled { opacity: 0.38; cursor: not-allowed; }
   /*
    * The primary button is the identity colour as a lit object: a gradient
@@ -525,15 +557,39 @@
     transition: transform 0.5s var(--ease-out-expo);
   }
   .tilt-inner { transform: translateZ(26px); }
+  /*
+   * Two speculars, not one. The wide warm pool is the room light on the card;
+   * the tight white one is the pointer itself, and because it is a separate,
+   * much smaller gradient it reads as a highlight sliding over glass rather
+   * than a blob that follows the mouse.
+   */
   .tilt-sheen {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: radial-gradient(440px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 120, 130, 0.14), transparent 46%);
+    background:
+      radial-gradient(180px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 245, 240, 0.13), transparent 60%),
+      radial-gradient(460px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 120, 130, 0.15), transparent 48%);
     opacity: 0;
-    transition: opacity 0.4s ease;
+    transition: opacity 0.45s var(--ease-out-expo);
   }
   .group\/card:hover .tilt-sheen { opacity: 1; }
+  /* A hairline that lights only along the edge nearest the pointer. */
+  .tilt-edge {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    padding: 1px;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(246, 239, 232, 0.5), transparent 62%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.45s var(--ease-out-expo);
+  }
+  .group\/card:hover .tilt-edge { opacity: 1; }
 
   /* ============================================================ evidence tag */
   .evidence-chip {
@@ -774,4 +830,115 @@ input[type='range']::-moz-range-thumb {
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-\[lantern_3\.4s_ease-in-out_infinite\] { animation: none; }
+}
+
+
+/* =============================================================================
+   MOTION
+   ========================================================================== */
+
+/* The seal on the archive: one full turn every hundred seconds. At that speed
+   it is not read as an animation, only as something that has not stopped. */
+@keyframes seal-turn { to { transform: rotate(360deg); } }
+.seal-rim { animation: seal-turn 100s linear infinite; }
+
+/*
+ * A headline that resolves a glyph at a time. Each letter is its own span with
+ * its own delay, set inline by the component; the letter arrives from slightly
+ * below, slightly rotated and out of focus, which is what makes it read as
+ * type settling onto a page rather than text fading in.
+ */
+@keyframes glyph-settle {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.42em, 0) rotate(2.4deg);
+    filter: blur(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    filter: blur(0);
+  }
+}
+.glyph {
+  display: inline-block;
+  white-space: pre;
+  will-change: transform, filter;
+  animation: glyph-settle 0.92s var(--ease-out-expo) both;
+}
+
+/*
+ * A rule that draws itself left to right when its section arrives, instead of
+ * being there from the start.
+ */
+@keyframes rule-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.rule-draw {
+  transform-origin: left center;
+  animation: rule-draw 1.1s var(--ease-out-expo) both;
+}
+
+/*
+ * The sweep: a single band of light that crosses a panel once when it is
+ * revealed. One pass, never repeated, so it marks an arrival rather than
+ * decorating a box.
+ */
+@keyframes sweep { from { transform: translateX(-130%) skewX(-18deg); } to { transform: translateX(230%) skewX(-18deg); } }
+.sweep { position: relative; overflow: hidden; }
+.sweep::after {
+  content: '';
+  position: absolute;
+  inset: -40% -20%;
+  width: 36%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(246, 239, 232, 0.085), transparent);
+  animation: sweep 1.6s var(--ease-out-expo) 0.25s both;
+}
+
+/* Numbers that count: the figure never reflows while it changes. */
+.tnum { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn { transform: none; }
+  .seal-rim,
+  .glyph,
+  .rule-draw,
+  .sweep::after { animation: none; }
+  .glyph { opacity: 1; transform: none; filter: none; }
+  .rule-draw { transform: none; }
+}
+
+/*
+ * The scanner line. A single pale band crossing the page once as it lands.
+ * It is fixed rather than absolute so it crosses the viewport and not the
+ * document, which on a long page is the difference between a sweep and a
+ * line that appears halfway down and stops.
+ */
+@keyframes page-scan {
+  0%   { transform: translateY(-14vh); opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { transform: translateY(104vh); opacity: 0; }
+}
+.page-scan {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 36vh;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(246, 239, 232, 0.014) 62%,
+    rgba(246, 239, 232, 0.05) 86%,
+    rgba(224, 31, 61, 0.22) 97%,
+    rgba(246, 239, 232, 0.5) 100%
+  );
+  mix-blend-mode: screen;
+  animation: page-scan 0.78s var(--ease-out-expo) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-scan { display: none; }
 }

@@ -61,8 +61,8 @@ var STAGES = {
     answers: ['FINDTHESPEAKERWHONEVERSPOKE'],
     next: 'speakers',
     success: [
-      'Four records, four words, and you put them in an order the archive never gave you.',
-      "Our lineup has a seat nobody filled. You have already watched me reach it: four cards, opened in an order I chose. Do what I did.",
+      'Six words, scattered through four records, in an order I chose precisely because it was not the order they go in.',
+      "The archive will open for you now. Our lineup has a seat nobody filled, and you have already watched me reach it: four cards, opened in an order I chose. Do what I did.",
     ],
   },
   4: {
@@ -81,7 +81,7 @@ var FINAL = {
   seconds: 87, // 1:27
   success: [
     'The idea was never stolen.',
-    'You carried it across a bridge, found it on a screen I left running, repaired four records I had quietly broken, and stood with it in the circle.',
+    'You carried it across a bridge, found it on a screen I left running, read six words I had quietly broken apart, and stood with it in the circle.',
     "An idea that's passed from hand to hand doesn't disappear.",
     'It comes back as an echo.',
     "You didn't find the idea.",
@@ -100,14 +100,14 @@ var NEAR_MISSES = {
     { pattern: '17', reply: 'Not even the fastest speaker beats physics. Check your trips.' },
   ],
   3: [
-    { exact: 'XAFVLZWKHWSCWJOZGFWNWJKHGCW', reply: 'You have copied the archive out. That is not the same as reading it. Everything in those records is still running late.' },
-    { exact: 'UXCSIWTHETPZTGLWDCTKTGHEDZT', reply: 'Three is somebody else’s number. What did the crossing actually cost you?' },
-    { exact: 'GJOEUIFTQFBLFSXIPOFWFSTQPLF', reply: 'One short, and the whole sentence lies to you. How late did I say I was?' },
-    { exact: 'EHMCSGDRODZJDQVGNMDUDQRONJD', reply: 'One too far. You have overpaid me.' },
-    { exact: 'SPEAKERWHONEVERSPOKE', reply: 'That is exactly what I hid, and in the right order. Now say it as the instruction it was written to be \u2014 tell me what to do about them.' },
-    { exact: 'NEVERSPOKESPEAKERWHO', reply: 'All four words, and you have trusted the archive to put them in order. The archive is the thing I tampered with.' },
-    { exact: 'FINDTHESPEAKER', reply: 'That is the beginning of it, and the beginning is the part I did not have to hide. Keep going.' },
-    { exact: 'FINDTHESPEAKERWHONEVER', reply: 'Almost all of it. One record is still sitting there wrong.' },
+    { exact: 'LZWKHGCWXAFVOZGFWNWJKHWSCWJ', reply: "You have copied the screen out. That is not the same as reading it. Every letter in those six is still running late." },
+    { exact: 'THESPOKEFINDWHONEVERSPEAKER', reply: "All six, and every letter right. But you have trusted me to put them in order, and the order was the other half of the lie." },
+    { exact: 'UIFTQPLFGJOEXIPOFWFSTQFBLFS', reply: "One place short, and the whole sentence lies to you. How late did I say I was?" },
+    { exact: 'SGDRONJDEHMCVGNMDUDQRODZJDQ', reply: "One place too far. You have overpaid me." },
+    { exact: 'YMJXUTPJKNSIBMTSJAJWXUJFPJW', reply: "Thirteen is the number people reach for when they have not been told one. You were told one, on a bridge." },
+    { exact: 'SPEAKERWHONEVERSPOKE', reply: "Four of the six, and in the right order. The two you have dropped are the two that turn it from a description into an instruction." },
+    { exact: 'FINDTHESPEAKER', reply: "That is the beginning of it, and the beginning is the part I did not have to hide. Keep going." },
+    { exact: 'FINDTHESPEAKERWHONEVER', reply: "Almost all of it. One of the six is still sitting there as I left it." },
   ],
   4: [
     { exact: 'CARPET', reply: 'Closer than you think. What colour, and what shape?' },
@@ -140,7 +140,7 @@ var FRAGMENTS = {
     { label: 'The toll at the bridge', value: '18 MINUTES' },
   ],
   3: [
-    { label: 'Records found altered in the archive', value: 'FOUR' },
+    { label: 'Records the Curator had got at', value: 'FOUR' },
     { label: 'What the sentence told you to do', value: 'LOOK FOR THE EMPTY SEAT' },
   ],
   4: [
@@ -177,7 +177,7 @@ var PUZZLES = {
     prompt: 'What was the Curator really saying?',
     intro: [
       'Two minutes and six seconds, recovered from the Curator’s laptop at 23:41, the night the closing talk disappeared from the servers.',
-      'There is nothing written on that screen worth reading. What is worth watching is the hand: which pages it opens, which four cards it chooses, and the order it chooses them in.',
+      'Watch the hand: which pages it opens, which four cards it chooses, and the order it chooses them in. Then watch what is filed inside each card it opens, because every one of those records had been got at before this was recorded.',
       'A note is stuck to the bezel for the whole two minutes. It is the only thing in the recording the Curator wrote for themselves rather than for you.',
       'Watch it once at full speed. Then go back and stop it where you need to.',
     ],
@@ -201,7 +201,7 @@ var PUZZLES = {
     lines: [
       'You crossed my bridge in the dark and paid it in minutes.',
       'You watched my hands move on a screen I left running for you.',
-      'You found the four records I altered and worked out how late every letter in them was running.',
+      'You found the six words I hid in four records, and worked out how late every letter in them was running.',
       'You named the thing every speaker stands on and nobody carries home.',
       'So here is the confession, since you have earned the right to be bored by it.',
       'I never stole the closing talk. There was nothing to steal. There was an idea, and an idea is not an object, so I did the only dishonest thing available to me: I hid it somewhere it would have to be worked for.',
@@ -227,9 +227,9 @@ var HINTS = [
   { id: 'h1-1', stage: 1, level: 1, minutes: 20, text: 'Slow walkers waste the least time when they waste it together.' },
   { id: 'h1-2', stage: 1, level: 2, minutes: 35, text: 'Somebody has to carry the lantern back, and it should always be somebody cheap.' },
   { id: 'h1-3', stage: 1, level: 3, minutes: 50, text: 'Ira and Dev go over first. Then ask yourself who walks the lantern back, and why it is not Ira every time.' },
-  { id: 'h3-1', stage: 3, level: 1, minutes: 20, text: 'Stop reading the biographies. Open the cards and read the records underneath them — every talk has one, and they should all look the same.' },
-  { id: 'h3-2', stage: 3, level: 2, minutes: 35, text: 'Four records carry a value that is not what that field is for. No two of them are wrong in the same field, and the order the archive lists them in is not the order they go in.' },
-  { id: 'h3-3', stage: 3, level: 3, minutes: 50, text: 'Every one of those four is a word running late, by exactly as many places as the bridge cost you. Walk each letter back that far, then arrange the four words into something a person could be told to do.' },
+  { id: 'h3-1', stage: 3, level: 1, minutes: 20, text: 'Pause the recording on each of the four cards it opens. Every one has a catalogue record under the talk, and the four fields in it should all look like the same kind of thing.' },
+  { id: 'h3-2', stage: 3, level: 2, minutes: 35, text: 'Six of those field values are not what that field is for. They are spread across the four records and no two cards carry them in the same fields, so read every field on every card the Curator opened.' },
+  { id: 'h3-3', stage: 3, level: 3, minutes: 50, text: 'Each of the six is a word running late, by exactly as many places as the bridge cost you. Walk every letter back that far, then put the six in an order the recording never showed you — the order a person would say them in.' },
   { id: 'h4-1', stage: 4, level: 1, minutes: 20, text: 'I do not click at random. I never have.' },
   { id: 'h4-2', stage: 4, level: 2, minutes: 35, text: 'Repeat my four clicks on the Speakers page, in the order I made them, without opening anything else in between.' },
   { id: 'h4-3', stage: 4, level: 3, minutes: 50, text: 'Every speaker stands on the same shape. What colour is it, and what shape is it?' },

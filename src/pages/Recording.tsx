@@ -128,8 +128,8 @@ function RecordingInner() {
             </div>
             <h2 id="checkpoint-title" className="mt-3 font-display text-[1.9rem] leading-tight tracking-[0.015em] md:text-[2.6rem]">{STAGE_TITLES[3]}</h2>
             <p className="mt-3 max-w-2xl text-ash">
-              Four records in the speaker archive carry a value that is not what that field is for. Put right what the Curator
-              broke, and tell them what the archive was spelling out.
+              Every catalogue record the Curator opened on that screen had been got at. Read what those fields actually say,
+              put the words back the way they were meant to run, and tell the Curator what they were spelling out.
             </p>
             <p className="mt-2 max-w-2xl text-sm text-ash-dim">
               Capitals, spaces and punctuation never matter in your answer.
@@ -150,15 +150,15 @@ function RecordingInner() {
                 {solved ? (
                   <SuccessPanel
                     lines={['You read me. Our lineup has a seat nobody filled, and you have already watched me find it.']}
-                    action={<Link to="/speakers" className="btn btn-primary">Go to the Speakers page <ArrowRight size={16} /></Link>}
+                    action={<Link to="/speakers" className="btn btn-primary">Unseal the speaker archive <ArrowRight size={16} /></Link>}
                   />
                 ) : (
                   <AnswerForm
                     stage={3}
                     large
-                    fields={[{ name: 'answer', label: 'What the archive was spelling out', placeholder: 'In plain English' }]}
+                    fields={[{ name: 'answer', label: 'What those records were spelling out', placeholder: 'In plain English' }]}
                     submitLabel="Tell the Curator"
-                    onCorrect={(r) => navigate('/hunt/note/3', { state: { lines: r.message } })}
+                    onCorrect={(r) => navigate('/hunt/note/2', { state: { lines: r.message } })}
                   />
                 )}
               </div>

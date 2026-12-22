@@ -23,7 +23,7 @@ import { ArrowRight } from 'lucide-react';
 import { CASE_NOTES } from '../config';
 import { useSession } from '../lib/session';
 import { music } from '../lib/music';
-import { Sigil } from '../components/Brand';
+import { Sigil, SplitText } from '../components/Brand';
 import { CuratorReply } from '../components/HuntUI';
 import { Page } from '../components/Layout';
 
@@ -60,7 +60,7 @@ export default function Note() {
             <span className="eyebrow text-[0.62rem]">{note.kicker}</span>
             <span className="accent-rule hidden flex-1 sm:block" />
           </div>
-          <h1 className="display mt-6">{note.title}</h1>
+          <SplitText as="h1" text={note.title} className="display mt-6" delay={0.18} key={note.title} />
         </motion.header>
 
         {lines && (
@@ -101,7 +101,7 @@ export default function Note() {
           animate={{ opacity: 1 }}
           transition={{ duration: d(0.6), delay: d(0.8) }}
         >
-          <span className="eyebrow text-[0.56rem] text-ash-dim">Case file 001 · note {String(note.index).padStart(2, '0')} of 04</span>
+          <span className="eyebrow text-[0.56rem] text-ash-dim">Case file 001 · note {String(note.index).padStart(2, '0')} of 03</span>
           <span className="rule flex-1" />
           {team && <span className="font-mono text-[0.62rem] text-ash-dim">{team.teamName}</span>}
         </motion.footer>

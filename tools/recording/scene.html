@@ -10,10 +10,17 @@
     font-weight: 100 800;
   }
   @font-face {
-    font-family: 'Inter';
-    src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+    font-family: 'Instrument Sans';
+    src: url('../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2') format('woff2-variations');
     font-weight: 100 900;
   }
+  /* The display face, with every axis: the canvas needs the wonk cut. */
+  @font-face {
+    font-family: 'Fraunces';
+    src: url('../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2') format('woff2-variations');
+    font-weight: 100 900;
+  }
+  /* Kept for the wordmark only, exactly as on the site. */
   @font-face {
     font-family: 'Cormorant Garamond';
     src: url('../../node_modules/@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2') format('woff2-variations');
@@ -53,8 +60,11 @@ const cv = document.getElementById('c');
 const g = cv.getContext('2d', { alpha: false });
 
 const MONO = '"JB Mono", "Consolas", monospace';
-const SANS = '"Inter", "Segoe UI", sans-serif';
-const SERIF = '"Cormorant Garamond", "EB Garamond", Garamond, serif';
+const SANS = '"Instrument Sans", "Segoe UI", sans-serif';
+/* the page's display face */
+const SERIF = '"Fraunces", "EB Garamond", Georgia, serif';
+/* the wordmark, which is Garamond wherever it appears */
+const MARK = '"Cormorant Garamond", "EB Garamond", Garamond, serif';
 
 /* palette — the same metal the site is cut from, plus the one red it allows */
 const MET = '#c3cedd';
@@ -64,10 +74,13 @@ const INK = '#07070a';
 const PAPER = '#eceef2';
 
 /*
- * Nothing on this laptop is a clue in itself. What the recording carries is
- * behaviour: which four cards the Curator opens, in which order, and the note
- * stuck to the bezel about running late. The encrypted words live in the
- * speaker archive on the site, not here.
+ * What this laptop carries is the archive as it stood that night, before the
+ * events team repaired it. Four of its catalogue records hold a value that is
+ * not a word, and the Curator opens all four of them on camera - not as a
+ * reveal, just as four cards among eight, each on screen for the same three
+ * and a bit seconds as the others.
+ *
+ * The recording is the only place those records still exist in that state.
  */
 const NETWORK = 'venue-guest';
 const CLIP = 'run_through';
@@ -115,15 +128,17 @@ const rnd = (seed) => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; r
 /* The eight real speaker stills, in exactly the order the website lists them,
    so card 03 in this recording is the same person as card 03 on the site.   */
 const SPEAKERS = [
-  { file: 'simon-sinek.jpg',       name: 'Simon Sinek',       talk: 'How great leaders inspire action',               event: 'TEDxPuget Sound', year: 2009, topic: 'Leadership' },
-  { file: 'brene-brown.jpg',       name: 'Brené Brown',       talk: 'The power of vulnerability',                     event: 'TEDxHouston',     year: 2010, topic: 'Connection' },
-  { file: 'ken-robinson.jpg',      name: 'Sir Ken Robinson',  talk: 'Do schools kill creativity?',                    event: 'TED2006',         year: 2006, topic: 'Creativity' },
-  { file: 'amy-cuddy.jpg',         name: 'Amy Cuddy',         talk: 'Your body language may shape who you are',       event: 'TEDGlobal',       year: 2012, topic: 'Psychology' },
-  { file: 'pranav-mistry.jpg',     name: 'Pranav Mistry',     talk: 'The thrilling potential of SixthSense',          event: 'TEDIndia',        year: 2009, topic: 'Interfaces' },
-  { file: 'jill-bolte-taylor.jpg', name: 'Jill Bolte Taylor', talk: 'My stroke of insight',                           event: 'TED2008',         year: 2008, topic: 'Neuroscience' },
-  { file: 'tim-urban.jpg',         name: 'Tim Urban',         talk: 'Inside the mind of a master procrastinator',     event: 'TED2016',         year: 2016, topic: 'Behaviour' },
-  { file: 'julian-treasure.jpg',   name: 'Julian Treasure',   talk: 'How to speak so that people want to listen',     event: 'TEDGlobal',       year: 2013, topic: 'Sound' },
+  { file: 'simon-sinek.jpg',       name: 'Simon Sinek',       talk: 'How great leaders inspire action',               event: 'TEDxPuget Sound', year: 2009, topic: 'Leadership',   rec: ['TX-09-0114', 'KHGCW-09', 'Start with why',        'Gap at 11:04 \u2014 XAFV'] },
+  { file: 'brene-brown.jpg',       name: 'Brené Brown',       talk: 'The power of vulnerability',                     event: 'TEDxHouston',     year: 2010, topic: 'Connection',   rec: ['FWNWJ-10',   'TX-10-B7',  'KHWSCWJ',                'Complete'] },
+  { file: 'ken-robinson.jpg',      name: 'Sir Ken Robinson',  talk: 'Do schools kill creativity?',                    event: 'TED2006',         year: 2006, topic: 'Creativity',   rec: ['LZW-2006',   'TD-06-A1',  'Schools and creativity', 'Complete'] },
+  { file: 'amy-cuddy.jpg',         name: 'Amy Cuddy',         talk: 'Your body language may shape who you are',       event: 'TEDGlobal',       year: 2012, topic: 'Psychology',   rec: ['TG-12-0486', 'TG-12-C4',  'OZG',                    'Complete'] },
+  { file: 'pranav-mistry.jpg',     name: 'Pranav Mistry',     talk: 'The thrilling potential of SixthSense',          event: 'TEDIndia',        year: 2009, topic: 'Interfaces',   rec: ['TI-09-0092', 'TI-09-C2',  'SixthSense',             'Complete'] },
+  { file: 'jill-bolte-taylor.jpg', name: 'Jill Bolte Taylor', talk: 'My stroke of insight',                           event: 'TED2008',         year: 2008, topic: 'Neuroscience', rec: ['TD-08-0051', 'TD-08-B2',  'Stroke of insight',      'Complete'] },
+  { file: 'tim-urban.jpg',         name: 'Tim Urban',         talk: 'Inside the mind of a master procrastinator',     event: 'TED2016',         year: 2016, topic: 'Behaviour',    rec: ['TD-16-0774', 'TD-16-D1',  'On putting things off',  'Complete'] },
+  { file: 'julian-treasure.jpg',   name: 'Julian Treasure',   talk: 'How to speak so that people want to listen',     event: 'TEDGlobal',       year: 2013, topic: 'Sound',        rec: ['TG-13-0533', 'TG-13-A8',  'On being listened to',   'Complete'] },
 ];
+/* The field names, in the order the site prints them. */
+const REC_FIELDS = ['Accession', 'Shelfmark', 'Catalogued as', 'Transcript'];
 const IMG = {};
 function loadImages() {
   return Promise.all(SPEAKERS.map((s) => new Promise((resolve) => {
@@ -363,7 +378,7 @@ function drawSite(x, y, w, h, scroll) {
   g.fillStyle = grad;
   g.fillRect(x, cy, w, heroH + 140);
   text('A DIGITAL TREASURE HUNT', x + w / 2, cy + 120, { font: SANS, size: 17, weight: 500, color: '#8b8d94', align: 'center', spacing: 3 });
-  text('KRYPTΦS', x + w / 2, cy + 272, { font: SERIF, size: 128, weight: 400, color: '#e8ecf2', align: 'center', spacing: 20 });
+  text('KRYPTΦS', x + w / 2, cy + 272, { font: MARK, size: 128, weight: 400, color: '#e8ecf2', align: 'center', spacing: 20 });
   g.fillStyle = 'rgba(255,255,255,0.12)';
   g.fillRect(x + w / 2 - 330, cy + 324, 660, 1);
   text('CASE FILE 001 · THE MISSING IDEA', x + w / 2, cy + 364, { font: SANS, size: 17, weight: 500, color: '#b9bdc6', align: 'center', spacing: 4 });
@@ -374,7 +389,7 @@ function drawSite(x, y, w, h, scroll) {
   cy += heroH + 150;
 
   // case file
-  text('The case file', x + pad, cy + 64, { font: SERIF, size: 72, weight: 400, color: '#f2f3f5' });
+  text('The case file', x + pad, cy + 64, { font: SERIF, size: 62, weight: 400, color: '#f2f3f5' });
   fillRR(x + pad, cy + 118, w - pad * 2, 330, 20, 'rgba(255,255,255,0.025)');
   strokeRR(x + pad, cy + 118, w - pad * 2, 330, 20, 'rgba(255,255,255,0.075)');
   [['REPORTED', 'The night before the event'], ['MISSING', 'The closing talk'], ['EVIDENCE', 'One line in the event inbox'], ['SUSPECT', 'Signs only as “The Curator”']]
@@ -385,8 +400,8 @@ function drawSite(x, y, w, h, scroll) {
   cy += 500;
 
   // the trail
-  text('Five doors', x + pad, cy + 64, { font: SERIF, size: 72, weight: 400, color: '#f2f3f5' });
-  ['01  THE BRIDGE AT MIDNIGHT', '02  THE CURATOR’S RECORDING', '03  THE FOUR SLIPS', '04  THE SPEAKER WHO NEVER SPOKE', '05  THE CURATOR’S CONFESSION']
+  text('Five doors', x + pad, cy + 64, { font: SERIF, size: 62, weight: 400, color: '#f2f3f5' });
+  ['01  THE BRIDGE AT MIDNIGHT', '02  THE CURATOR’S RECORDING', '03  WHAT THE CURATOR WROTE', '04  THE SPEAKER WHO NEVER SPOKE', '05  THE CURATOR’S CONFESSION']
     .forEach((l, i) => {
       const ly = cy + 130 + i * 84;
       g.fillStyle = 'rgba(255,255,255,0.07)';
@@ -395,7 +410,7 @@ function drawSite(x, y, w, h, scroll) {
     });
   cy += 600;
 
-  text('Rules and fair play', x + pad, cy + 64, { font: SERIF, size: 72, weight: 400, color: '#f2f3f5' });
+  text('Rules and fair play', x + pad, cy + 64, { font: SERIF, size: 62, weight: 400, color: '#f2f3f5' });
   ['All five stages must be solved in order.', 'Capitals, spaces and punctuation never matter.', 'The final stage asks for a word and a moment.']
     .forEach((l, i) => text(l, x + pad, cy + 134 + i * 46, { font: SANS, size: 22, color: '#b9bdc6' }));
   g.restore();
@@ -430,7 +445,7 @@ const CARD_CLICKS = [
   { n: 2, open: 51.2, close: 55.0 },
 ];
 /* the modal, in absolute coordinates, so the close button can be clicked */
-const MODAL = { w: 820, h: 360, get x() { return VP.x + (VP.w - this.w) / 2; }, get y() { return VP.y + (VP.h - this.h) / 2 - 10; } };
+const MODAL = { w: 880, h: 462, get x() { return VP.x + (VP.w - this.w) / 2; }, get y() { return VP.y + (VP.h - this.h) / 2 - 10; } };
 const closeBtn = () => ({ x: MODAL.x + MODAL.w - 54, y: MODAL.y + 50 });
 
 function speakerCard(n, t) {
@@ -474,6 +489,30 @@ function speakerCard(n, t) {
   g.restore();
 }
 
+/**
+ * The archive's record for one talk. Four fields, two columns, no emphasis
+ * anywhere: whatever a field happens to contain is printed the same way as
+ * whatever its neighbour contains.
+ */
+function catalogueRecord(s, x, y, w, h) {
+  fillRR(x, y, w, h, 14, 'rgba(255,255,255,0.016)');
+  strokeRR(x, y, w, h, 14, 'rgba(255,255,255,0.075)');
+  text('CATALOGUE RECORD', x + 22, y + 32, { font: SANS, size: 12, weight: 500, color: '#6f7480', spacing: 2.2 });
+  text(s.event + ' \u00b7 ' + s.year, x + w - 22, y + 32, { size: 13, color: '#5b5f68', align: 'right' });
+  g.fillStyle = 'rgba(255,255,255,0.06)';
+  g.fillRect(x + 22, y + 48, w - 44, 1);
+
+  const colW = (w - 44 - 40) / 2;
+  for (let i = 0; i < 4; i++) {
+    const cx = x + 22 + (i % 2) * (colW + 40);
+    const cy = y + 88 + Math.floor(i / 2) * 56;
+    text(REC_FIELDS[i], cx, cy, { font: SANS, size: 15, color: '#8b8f99' });
+    text(ellipsis(s.rec[i], colW - 116, MONO, 16), cx + colW, cy, { size: 16, color: '#dfe3ea', align: 'right' });
+    g.fillStyle = 'rgba(255,255,255,0.045)';
+    g.fillRect(cx, cy + 16, colW, 1);
+  }
+}
+
 function drawSpeakersPage(x, y, w, h, t) {
   g.fillStyle = '#000000';
   g.fillRect(x, y, w, h);
@@ -491,8 +530,8 @@ function drawSpeakersPage(x, y, w, h, t) {
   // header, scrolled up with the grid
   const hy = y - GRID.scroll;
   text('STAGE 04', GRID.left, hy + 60, { font: SANS, size: 13, weight: 500, color: '#8b8d94', spacing: 2.4 });
-  text('Speakers', GRID.left, hy + 150, { font: SERIF, size: 76, weight: 400, color: '#f2f3f5' });
-  text('The voices on our red circle this year.', GRID.left, hy + 196, { font: SANS, size: 20, color: '#8b8d94' });
+  text('Speakers', GRID.left, hy + 150, { font: SERIF, size: 66, weight: 400, color: '#f2f3f5' });
+  text('Everyone who was scheduled to speak this year.', GRID.left, hy + 196, { font: SANS, size: 20, color: '#8b8d94' });
 
   for (let n = 1; n <= 8; n++) speakerCard(n, t);
 
@@ -529,10 +568,10 @@ function drawSpeakersPage(x, y, w, h, t) {
     fillRR(mx, my, mw, mh, 22, '#101013');
     strokeRR(mx, my, mw, mh, 22, 'rgba(255,255,255,0.1)');
     clipRR(mx + 40, my + 40, 112, 140, 14, () => drawCover(IMG[s.file], mx + 40, my + 40, 112, 140));
-    text(s.name, mx + 180, my + 86, { font: SERIF, size: 44, weight: 400, color: '#f2f3f5' });
+    text(s.name, mx + 180, my + 86, { font: SERIF, size: 40, weight: 400, color: '#f2f3f5' });
     text(`${s.event} · ${s.year}`, mx + 180, my + 122, { font: SANS, size: 15, color: '#8b8d94', spacing: 1 });
-    text(ellipsis(s.talk, mw - 80, SANS, 23, 600), mx + 40, my + 236, { font: SANS, size: 23, weight: 600, color: '#dfe3ea' });
-    text('Catalogue entry. Portrait and talk as supplied by the speaker.', mx + 40, my + 272, { font: SANS, size: 17, color: '#8b8d94' });
+    text(ellipsis(s.talk, mw - 80, SANS, 23, 600), mx + 40, my + 226, { font: SANS, size: 23, weight: 600, color: '#dfe3ea' });
+    catalogueRecord(s, mx + 40, my + 256, mw - 80, 166);
     // close button
     const cb = closeBtn();
     strokeRR(cb.x - 22, cb.y - 22, 44, 44, 22, 'rgba(255,255,255,0.22)');

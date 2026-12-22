@@ -9,12 +9,76 @@ import { sound } from '../lib/sound';
 import { logValidation } from '../lib/testing';
 import type { CuratorCard, StageContent } from '../lib/types';
 import { cx } from '../lib/util';
-import { Sigil } from '../components/Brand';
+import { Sigil, SplitText } from '../components/Brand';
 import { AnswerForm, HintPanel, Modal, StageTracker, SuccessPanel } from '../components/HuntUI';
 import { CaseHeader, EvidenceBoard } from '../components/Investigation';
 import { Page } from '../components/Layout';
 
 const PATH_KEY = 'mi-curator-path';
+
+/**
+ * The seal on the archive. A struck disc with the Curator's mark at the
+ * centre and the order of sealing set around its rim, turning once every
+ * couple of minutes — slow enough that it reads as weight rather than
+ * animation. Nothing behind it is rendered: there is no grid in the DOM to
+ * read, and no record to count.
+ */
+function SealedArchive() {
+  const reduce = useReducedMotion();
+  const rim = 'SEALED BY ORDER OF THE EVENTS TEAM \u00b7 CASE FILE 001 \u00b7 THE MISSING IDEA \u00b7 ';
+  return (
+    <motion.section
+      className="relative mx-auto mt-16 max-w-2xl text-center"
+      initial={reduce ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+      aria-label="The archive is sealed"
+    >
+      <div className="accent-pool pointer-events-none absolute left-1/2 top-4 h-[38vmin] w-[38vmin] -translate-x-1/2 opacity-60" aria-hidden />
+
+      <div className="relative mx-auto h-44 w-44">
+        <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full" aria-hidden>
+          <defs>
+            <path id="seal-rim" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" />
+            <radialGradient id="seal-face" cx="38%" cy="30%">
+              <stop offset="0%" stopColor="rgba(246,239,232,0.10)" />
+              <stop offset="60%" stopColor="rgba(246,239,232,0.03)" />
+              <stop offset="100%" stopColor="rgba(246,239,232,0)" />
+            </radialGradient>
+          </defs>
+          <circle cx="100" cy="100" r="86" fill="url(#seal-face)" />
+          <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(246,239,232,0.13)" />
+          <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(246,239,232,0.09)" />
+          <g className={reduce ? undefined : 'seal-rim'} style={{ transformOrigin: '100px 100px' }}>
+            <text className="fill-ash-dim font-mono" fontSize="8.4" letterSpacing="3.1">
+              <textPath href="#seal-rim" startOffset="0">{rim + rim}</textPath>
+            </text>
+          </g>
+        </svg>
+        <Sigil className="absolute left-1/2 top-1/2 h-11 w-11 -translate-x-1/2 -translate-y-1/2 opacity-80" strokeWidth={5} />
+      </div>
+
+      <span className="eyebrow mt-9 block text-[0.6rem]">Restricted · Stage 04</span>
+      <SplitText as="h2" text="THE ARCHIVE IS SEALED" className="display mt-4" delay={0.3} stagger={0.06} />
+      <p className="mx-auto mt-6 max-w-xl text-[1.02rem] leading-relaxed text-paper/80">
+        Somebody spent the night of the event quietly editing this archive, so it was closed the moment we
+        realised and it has stayed closed since. The records inside were repaired the following morning.
+      </p>
+      <p className="mx-auto mt-4 max-w-xl text-[1.02rem] leading-relaxed text-paper/80">
+        Nothing in here will help you yet. What the Curator altered survives in one place only — the two
+        minutes they left running on their own laptop. Read what those records said that night, work out
+        what they were spelling, and the seal comes off.
+      </p>
+
+      <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+        <Link to="/hunt/recording" className="btn btn-primary">
+          Go back to the recording <ArrowRight size={16} />
+        </Link>
+        <Link to="/hunt" className="btn btn-ghost">The case file</Link>
+      </div>
+    </motion.section>
+  );
+}
 
 /**
  * What the Curator says when four cards have been opened and they were not
@@ -127,10 +191,14 @@ export default function Speakers() {
         <CaseHeader
           stage={4}
           title="Speakers"
-          lead="Everyone who was scheduled to speak this year. Open a card to read the talk and the archive record filed under it."
+          lead={onStage4
+            ? 'Everyone who was scheduled to speak this year. Open a card to read the talk and the archive record filed under it.'
+            : 'The directory of everyone who was scheduled to speak this year. Closed to visitors since the night of the event.'}
           team={team}
           aside={team && onStage4 ? <StageTracker team={team} active={4} /> : undefined}
         />
+
+        {!onStage4 && <SealedArchive />}
 
         {team && onStage4 && !solved && (
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,0.78fr)]">
@@ -181,6 +249,7 @@ export default function Speakers() {
           )}
         </AnimatePresence>
 
+        {onStage4 && (<>
         <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {config.speakers.map((s, i) => (
             <SpeakerCard key={s.id} speaker={s} index={i} onOpen={() => openSpeaker(s)} enabled={!reduce} />
@@ -212,8 +281,9 @@ export default function Speakers() {
             </a>
             . TED and TEDx talks are marked with the event each was given at.
           </p>
-          {team && onStage4 && <EvidenceBoard team={team} compact />}
+          {team && <EvidenceBoard team={team} compact />}
         </div>
+        </>)}
       </div>
 
       {/* a speaker's detail */}
@@ -290,7 +360,7 @@ export default function Speakers() {
                   large
                   fields={[{ name: 'answer', label: 'Name it', placeholder: 'TWOWORDS', hint: 'Two words, written as one.' }]}
                   submitLabel="Open the last door"
-                  onCorrect={(r) => { setRiddleOpen(false); navigate('/hunt/note/4', { state: { lines: r.message } }); }}
+                  onCorrect={(r) => { setRiddleOpen(false); navigate('/hunt/note/3', { state: { lines: r.message } }); }}
                 />
               )}
             </div>
@@ -317,6 +387,7 @@ function SpeakerCard({ speaker, index, onOpen, enabled }: { speaker: Speaker; in
           aria-label={`${index + 1}. ${speaker.name}: ${speaker.talk}`}
         >
           <span className="tilt-sheen rounded-[20px]" aria-hidden />
+          <span className="tilt-edge rounded-[22px]" aria-hidden />
           <div className="relative aspect-[4/5] w-full overflow-hidden bg-smoke">
             {!loaded && <div className="skeleton absolute inset-0" aria-hidden />}
             <img

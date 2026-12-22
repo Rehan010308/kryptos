@@ -3,7 +3,7 @@ import { BrowserRouter, HashRouter, Navigate, Route, Routes, useLocation } from 
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { config } from './config';
 import { SessionProvider, useSession } from './lib/session';
-import { intensityFor, music } from './lib/music';
+import { movementFor, music } from './lib/music';
 import { Atmosphere, Cursor } from './components/Atmosphere';
 import { Footer, Nav, SkipLink, StatusRibbon } from './components/Layout';
 import { Spinner } from './components/Brand';
@@ -46,7 +46,7 @@ function Score() {
       window.removeEventListener('keydown', go);
     };
   }, []);
-  useEffect(() => { music.setIntensity(intensityFor(loc.pathname)); }, [loc.pathname]);
+  useEffect(() => { music.setMovement(movementFor(loc.pathname)); }, [loc.pathname]);
   return null;
 }
 

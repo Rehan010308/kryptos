@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/inter';
+/* The page is set in these four and nothing else. */
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/instrument-sans';
 import '@fontsource-variable/cormorant-garamond';
 /* Cormorant carries no Greek, so the Φ in the wordmark falls through to this. */
 import '@fontsource-variable/eb-garamond';

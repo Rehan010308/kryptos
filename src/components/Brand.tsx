@@ -38,6 +38,49 @@ export function Wordmark({ className, style, glow = false }: { className?: strin
   );
 }
 
+/**
+ * A line of type that resolves one glyph at a time.
+ *
+ * Each letter is its own inline-block with its own animation delay; the delay
+ * grows with the square root of the index rather than linearly, so a long
+ * title lands in roughly the same time as a short one. Words are wrapped so
+ * the line still breaks between them and never inside one.
+ *
+ * The whole string is also present as screen-reader text, because a heading
+ * chopped into eighteen spans is not a heading to a screen reader.
+ */
+export function SplitText({
+  text, className, as: Tag = 'span', delay = 0, stagger = 0.045, style,
+}: {
+  text: string;
+  className?: string;
+  as?: 'span' | 'h1' | 'h2' | 'h3' | 'p';
+  delay?: number;
+  stagger?: number;
+  style?: CSSProperties;
+}) {
+  const reduce = useReducedMotion();
+  if (reduce) return <Tag className={className} style={style}>{text}</Tag>;
+  const words = text.split(' ');
+  let i = 0;
+  return (
+    <Tag className={className} style={style}>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden>
+        {words.map((word, w) => (
+          <span key={w} className="inline-block whitespace-nowrap">
+            {[...word].map((ch) => {
+              const d = delay + Math.sqrt(i++) * stagger;
+              return <span key={d + ch} className="glyph" style={{ animationDelay: `${d.toFixed(3)}s` }}>{ch}</span>;
+            })}
+            {w < words.length - 1 && <span className="glyph" style={{ animationDelay: `${(delay + Math.sqrt(i++) * stagger).toFixed(3)}s` }}>{' '}</span>}
+          </span>
+        ))}
+      </span>
+    </Tag>
+  );
+}
+
 /** A slow pulse with a running timecode: the file is still recording. */
 export function RecIndicator({ className, label = 'REC' }: { className?: string; label?: string }) {
   const [t, setT] = useState(0);

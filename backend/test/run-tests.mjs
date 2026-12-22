@@ -219,12 +219,24 @@ advance(61000);
 propStore.VIDEO_URL = 'https://youtu.be/dQw4w9WgXcQ';
 r = post({ action: 'stage', token: t1, stage: 2 });
 check('recording served with video URL', r.ok && r.content.videoUrl === 'https://youtu.be/dQw4w9WgXcQ' && r.content.caption.startsWith('I do not write'), r);
-const cipher = 'XAFV LZW KHWSCWJ OZG FWNWJ KHGCW';
-check('ciphertext decodes with shift 18', caesar(cipher, -18) === 'FIND THE SPEAKER WHO NEVER SPOKE');
-r = post({ action: 'submit', token: t1, stage: 3, answer: cipher });
+/*
+ * The six values as the recording shows them: card 03's accession, then
+ * card 01's shelfmark and transcript, then card 04's catalogued-as, then
+ * card 02's accession and catalogued-as. That order is the Curator's, and
+ * it is wrong on purpose.
+ */
+const screenOrder = 'LZW KHGCW XAFV OZG FWNWJ KHWSCWJ';
+check('screen order decodes to the six words', caesar(screenOrder, -18) === 'THE SPOKE FIND WHO NEVER SPEAKER');
+check('the six words are the sentence, reordered',
+  caesar(screenOrder, -18).split(' ').sort().join(' ') === 'FIND THE SPEAKER WHO NEVER SPOKE'.split(' ').sort().join(' '));
+r = post({ action: 'submit', token: t1, stage: 3, answer: screenOrder });
 check('near miss: ciphertext pasted', r.message[0].includes('copied'), r);
-r = post({ action: 'submit', token: t1, stage: 3, answer: caesar(cipher, -3) });
-check('near miss: shift 3', r.message[0].includes('Three'), r);
+r = post({ action: 'submit', token: t1, stage: 3, answer: caesar(screenOrder, -18) });
+check('near miss: decoded but left in screen order', r.message[0].includes('order'), r);
+r = post({ action: 'submit', token: t1, stage: 3, answer: caesar(screenOrder, -17) });
+check('near miss: one place short', r.message[0].includes('short'), r);
+r = post({ action: 'submit', token: t1, stage: 3, answer: 'speaker who never spoke' });
+check('near miss: four of the six', r.message[0].includes('Four of the six'), r);
 r = post({ action: 'submit', token: t1, stage: 3, answer: 'find the speaker who never spoke' });
 check('stage 3 correct, lowercase', r.correct && r.next === 'speakers' && r.state.unlocked.includes(4), r);
 

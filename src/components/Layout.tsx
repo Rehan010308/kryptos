@@ -133,7 +133,7 @@ function StageDots({ team }: { team: TeamState }) {
 const ALL_LINKS = [
   { to: '/hunt', label: 'The hunt', end: true, needs: 0 },
   { to: '/hunt/recording', label: 'Evidence', needs: 2 },
-  { to: '/speakers', label: 'Speakers', needs: 0 },
+  { to: '/speakers', label: 'Speakers', needs: 4 },
   { to: '/hunt/leaderboard', label: 'Leaderboard', needs: 0 },
 ];
 
@@ -325,11 +325,12 @@ export function Page({ children, className }: { children: ReactNode; className?:
     <motion.main
       id="main"
       className={cx('relative z-10', className)}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 14, scale: 0.994, filter: 'blur(10px)' }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+      exit={{ opacity: 0, y: -10, scale: 0.997, filter: 'blur(6px)' }}
+      transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
     >
+      <span className="page-scan" aria-hidden />
       {children}
     </motion.main>
   );

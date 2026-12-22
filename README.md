@@ -237,6 +237,28 @@ Apps Script allows about 30 simultaneous executions per script. Most requests ta
 ---
 
 
+## Deploying
+
+A push to `main` publishes to GitHub Pages via `.github/workflows/deploy.yml`.
+
+GitHub Pages serves static files with no rewrites, so the workflow deploys the
+**demo** build (`npm run build:demo`), configured in `.env.demo`:
+
+```
+VITE_API_URL=      # empty: the in-browser backend, no sign-in
+VITE_ROUTER=hash   # /#/speakers survives a refresh; /speakers would 404
+VITE_BASE=./       # relative, so it works from /<repo>/ and from a domain root
+```
+
+Mode-specific env files win in Vite, so `.env.demo` overrides a local
+`.env.local` and the deployed build is the same whoever runs it.
+
+For a real event with the Apps Script backend, deploy the default build
+(`npm run build`) to a host that can rewrite unknown paths to `index.html` —
+`vercel.json` and `public/_redirects` are already set up for Vercel and Netlify.
+That build uses clean URLs, keeps answers on the server, and drops the mock
+backend and the testing panel from the bundle entirely.
+
 ## Rebuilding the recording
 
 ```bash

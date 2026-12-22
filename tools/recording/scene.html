@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>KRYPTOS recording renderer</title>
+<style>
+  @font-face {
+    font-family: 'JB Mono';
+    src: url('../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
+    font-weight: 100 800;
+  }
+  @font-face {
+    font-family: 'Inter';
+    src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+    font-weight: 100 900;
+  }
+  @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('../../node_modules/@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2') format('woff2-variations');
+    font-weight: 300 700;
+  }
+  /* Cormorant carries no Greek: the phi comes from here. */
+  @font-face {
+    font-family: 'EB Garamond';
+    src: url('../../node_modules/@fontsource-variable/eb-garamond/files/eb-garamond-greek-wght-normal.woff2') format('woff2-variations');
+    font-weight: 400 800;
+    unicode-range: U+0370-03FF;
+  }
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+/* =========================================================================
+   THE CURATOR'S RECORDING — deterministic frame renderer.
+
+   drawFrame(i) paints frame i (30 fps, 3600 frames = 120 s) with no reliance
+   on wall-clock time, so every render of frame i is identical.
+
+   The laptop is one consistent machine throughout: one desktop, one browser,
+   one window chrome, one cursor, one type scale. Windows open and close with
+   the same 0.45 s ease. Nothing cuts, nothing zooms, nothing appears without
+   the cursor having gone there first.
+
+   THREE of the Curator's four slips pass through this recording. The fourth
+   has never been on this laptop — it is pinned to a speaker card on the site.
+   ========================================================================= */
+const W = 1920, H = 1080, FPS = 30, TOTAL = 3600;
+const cv = document.getElementById('c');
+const g = cv.getContext('2d', { alpha: false });
+
+const MONO = '"JB Mono", "Consolas", monospace';
+const SANS = '"Inter", "Segoe UI", sans-serif';
+const SERIF = '"Cormorant Garamond", "EB Garamond", Garamond, serif';
+
+/* palette — the same metal the site is cut from, plus the one red it allows */
+const MET = '#c3cedd';
+const MET_DIM = '#8b93a1';
+const EMBER = '#c8372a';
+const INK = '#07070a';
+const PAPER = '#eceef2';
+
+/* The three slips that live on this laptop. */
+const SLIP_I = 'XAFV LZW';
+const SLIP_II = 'KHWSCWJ';
+const SLIP_III = 'OZG FWNWJ';
+
+/* ---------------------------------------------------------------- helpers */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ramp = (t, t0, t1) => { if (t <= t0) return 0; if (t >= t1) return 1; const p = (t - t0) / (t1 - t0); return p * p * (3 - 2 * p); };
+const window01 = (t, a, b, fade = 0.45) => Math.min(ramp(t, a, a + fade), 1 - ramp(t, b - fade, b));
+
+function rr(x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+function fillRR(x, y, w, h, r, fill) { rr(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+function strokeRR(x, y, w, h, r, stroke, lw = 1) { rr(x, y, w, h, r); g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
+function text(s, x, y, { font = MONO, size = 20, weight = 400, color = '#e8e8ee', align = 'left', baseline = 'alphabetic', spacing = 0 } = {}) {
+  g.font = `${weight} ${size}px ${font}`;
+  g.fillStyle = color;
+  g.textAlign = spacing ? 'left' : align;
+  g.textBaseline = baseline;
+  if (!spacing) { g.fillText(s, x, y); return; }
+  const total = [...s].reduce((n, ch) => n + g.measureText(ch).width + spacing, -spacing);
+  let cx = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+  for (const ch of s) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + spacing; }
+}
+function clipRR(x, y, w, h, r, draw) { g.save(); rr(x, y, w, h, r); g.clip(); draw(); g.restore(); }
+/** Trims a string to fit a width, measured in the font that is about to be used. */
+function ellipsis(s, maxW, font, size, weight = 400) {
+  g.font = `${weight} ${size}px ${font}`;
+  if (g.measureText(s).width <= maxW) return s;
+  let out = s;
+  while (out.length > 1 && g.measureText(out + '…').width > maxW) out = out.slice(0, -1);
+  return out.trimEnd() + '…';
+}
+const rnd = (seed) => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+/* =========================================================== the portraits */
+/* The eight real speaker stills, in exactly the order the website lists them,
+   so card 03 in this recording is the same person as card 03 on the site.   */
+const SPEAKERS = [
+  { file: 'simon-sinek.jpg',       name: 'Simon Sinek',       talk: 'How great leaders inspire action',               event: 'TEDxPuget Sound', year: 2009, topic: 'Leadership' },
+  { file: 'brene-brown.jpg',       name: 'Brené Brown',       talk: 'The power of vulnerability',                     event: 'TEDxHouston',     year: 2010, topic: 'Connection' },
+  { file: 'ken-robinson.jpg',      name: 'Sir Ken Robinson',  talk: 'Do schools kill creativity?',                    event: 'TED2006',         year: 2006, topic: 'Creativity' },
+  { file: 'amy-cuddy.jpg',         name: 'Amy Cuddy',         talk: 'Your body language may shape who you are',       event: 'TEDGlobal',       year: 2012, topic: 'Psychology' },
+  { file: 'pranav-mistry.jpg',     name: 'Pranav Mistry',     talk: 'The thrilling potential of SixthSense',          event: 'TEDIndia',        year: 2009, topic: 'Interfaces' },
+  { file: 'jill-bolte-taylor.jpg', name: 'Jill Bolte Taylor', talk: 'My stroke of insight',                           event: 'TED2008',         year: 2008, topic: 'Neuroscience' },
+  { file: 'tim-urban.jpg',         name: 'Tim Urban',         talk: 'Inside the mind of a master procrastinator',     event: 'TED2016',         year: 2016, topic: 'Behaviour' },
+  { file: 'julian-treasure.jpg',   name: 'Julian Treasure',   talk: 'How to speak so that people want to listen',     event: 'TEDGlobal',       year: 2013, topic: 'Sound' },
+];
+const IMG = {};
+function loadImages() {
+  return Promise.all(SPEAKERS.map((s) => new Promise((resolve) => {
+    const im = new Image();
+    im.onload = () => { IMG[s.file] = im; resolve(true); };
+    im.onerror = () => { IMG[s.file] = null; resolve(false); };
+    im.src = '../../public/speakers/' + s.file;
+  })));
+}
+
+/**
+ * object-fit: cover. The portraits are all 800x1000 and the card slots are all
+ * 4:5, so in practice nothing is cropped at all — but the maths is here so a
+ * replacement still of any size lands centred and undistorted.
+ */
+function drawCover(im, x, y, w, h, { grayscale = true, brightness = 1 } = {}) {
+  if (!im) { fillRR(x, y, w, h, 0, '#17171c'); return; }
+  const sr = im.width / im.height, dr = w / h;
+  let sw = im.width, sh = im.height, sx = 0, sy = 0;
+  if (sr > dr) { sw = im.height * dr; sx = (im.width - sw) / 2; }
+  else { sh = im.width / dr; sy = (im.height - sh) / 2; }
+  g.save();
+  const f = [];
+  if (grayscale) f.push('grayscale(1)', 'contrast(1.06)');
+  if (brightness !== 1) f.push(`brightness(${brightness})`);
+  if (f.length) g.filter = f.join(' ');
+  g.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  g.restore();
+}
+
+/* ------------------------------------------------------------- desktop bg */
+function desktop(t) {
+  g.fillStyle = INK;
+  g.fillRect(0, 0, W, H);
+  const grad = g.createRadialGradient(W / 2, H * 1.22, 60, W / 2, H * 1.22, H * 1.05);
+  grad.addColorStop(0, 'rgba(168,188,218,0.18)');
+  grad.addColorStop(0.45, 'rgba(168,188,218,0.06)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  // the wallpaper mark: the Curator's phi
+  g.save();
+  g.globalAlpha = 0.05;
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 12;
+  g.beginPath(); g.ellipse(W / 2, H / 2, 86, 76, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.moveTo(W / 2, H / 2 - 126); g.lineTo(W / 2, H / 2 + 126); g.stroke();
+  g.restore();
+  menuBar(t);
+}
+
+function menuBar(t) {
+  g.fillStyle = 'rgba(0,0,0,0.55)';
+  g.fillRect(0, 0, W, 34);
+  text('curator-laptop', W / 2, 23, { font: SANS, size: 15, color: '#9aa0aa', align: 'center', spacing: 1 });
+  const mins = 41 + Math.floor(t / 60);
+  text(`23:${String(mins).padStart(2, '0')}`, W - 30, 23, { font: SANS, size: 15, color: '#9aa0aa', align: 'right' });
+  text('100%', W - 104, 23, { font: SANS, size: 15, color: '#6f7480', align: 'right' });
+}
+
+/* --------------------------------------------------------------- REC badge */
+function recBadge(t) {
+  const on = (Math.floor(t * 1.25) % 2) === 0;
+  g.save();
+  g.globalAlpha = on ? 1 : 0.35;
+  g.fillStyle = EMBER;
+  g.beginPath(); g.arc(44, 17, 8, 0, Math.PI * 2); g.fill();
+  g.restore();
+  text('REC', 62, 23, { font: SANS, size: 15, weight: 700, color: '#ffffff', spacing: 2 });
+  const tc = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}:${String(Math.floor((t % 1) * 30)).padStart(2, '0')}`;
+  text(tc, 128, 23, { size: 15, color: '#9aa0aa' });
+}
+
+/* ------------------------------------------------------------- sticky note */
+/* Stuck to the bezel, in shot from 0:04 to the end. It never names a method
+   and never gives a number: it says how many slips there are, that they are
+   ordered, and that every letter owes the bridge whatever the bridge took.  */
+function stickyNote(a) {
+  if (a <= 0) return;
+  g.save();
+  g.globalAlpha = a;
+  g.translate(1626, 196);
+  g.rotate(0.038);
+  g.shadowColor = 'rgba(0,0,0,0.55)';
+  g.shadowBlur = 40;
+  g.shadowOffsetY = 16;
+  g.fillStyle = '#efe08b';
+  g.fillRect(0, 0, 262, 212);
+  g.shadowColor = 'transparent';
+  g.fillStyle = 'rgba(0,0,0,0.10)';
+  g.beginPath(); g.moveTo(262, 174); g.lineTo(262, 212); g.lineTo(224, 212); g.closePath(); g.fill();
+  text('Φ I — IV', 22, 50, { font: SERIF, size: 34, weight: 600, color: '#1a1706', spacing: 2 });
+  const lines = ['in that order.', 'every letter', 'walks back', 'what the', 'bridge took.'];
+  lines.forEach((l, i) => text(l, 22, 88 + i * 26, { size: 20, weight: 600, color: '#2a2409' }));
+  g.restore();
+}
+
+/* ------------------------------------------------------------ window chrome */
+function appWindow(x, y, w, h, title, body, { radius = 14, titleRight = '' } = {}) {
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.7)';
+  g.shadowBlur = 64;
+  g.shadowOffsetY = 26;
+  fillRR(x, y, w, h, radius, '#101014');
+  g.restore();
+  strokeRR(x, y, w, h, radius, 'rgba(255,255,255,0.09)', 1);
+  clipRR(x, y, w, h, radius, () => {
+    g.fillStyle = '#17171c';
+    g.fillRect(x, y, w, 46);
+    g.fillStyle = 'rgba(255,255,255,0.06)';
+    g.fillRect(x, y + 45, w, 1);
+    g.fillStyle = '#2a2a31';
+    [0, 1, 2].forEach((i) => { g.beginPath(); g.arc(x + 26 + i * 22, y + 23, 7, 0, Math.PI * 2); g.fill(); });
+    if (title) text(title, x + w / 2, y + 29, { font: SANS, size: 16, color: '#8b8f99', align: 'center' });
+    if (titleRight) text(titleRight, x + w - 24, y + 29, { font: SANS, size: 15, color: '#6f7480', align: 'right' });
+    g.save();
+    g.beginPath(); g.rect(x, y + 46, w, h - 46); g.clip();
+    body(x, y + 46, w, h - 46);
+    g.restore();
+  });
+}
+
+/** Windows open and close with one motion: a small rise and a 3% scale. */
+function openWindow(t, a, b, draw) {
+  const v = window01(t, a, b, 0.45);
+  if (v <= 0) return;
+  const grow = ramp(t, a, a + 0.45) - ramp(t, b - 0.45, b);
+  g.save();
+  g.globalAlpha = v;
+  g.translate(W / 2, H / 2);
+  const k = 0.97 + 0.03 * grow;
+  g.scale(k, k);
+  g.translate(-W / 2, -H / 2 + (1 - grow) * 14);
+  draw();
+  g.restore();
+}
+
+/* ------------------------------------------------------------------ cursor */
+function cursor(x, y, pressed) {
+  g.save();
+  g.translate(x, y);
+  g.scale(pressed ? 0.88 : 1, pressed ? 0.88 : 1);
+  g.shadowColor = 'rgba(0,0,0,0.8)';
+  g.shadowBlur = 8;
+  g.beginPath();
+  g.moveTo(0, 0); g.lineTo(0, 30); g.lineTo(7.6, 22.5); g.lineTo(12.8, 35); g.lineTo(18, 32.6); g.lineTo(12.9, 20.6); g.lineTo(23.5, 20.6);
+  g.closePath();
+  g.fillStyle = '#ffffff';
+  g.fill();
+  g.shadowColor = 'transparent';
+  g.lineWidth = 1.6;
+  g.strokeStyle = '#000000';
+  g.stroke();
+  g.restore();
+}
+
+/* ============================================================ browser shell */
+/* One window, one position, for the whole recording. */
+const BR = { x: 150, y: 86, w: 1430, h: 900 };
+/* the page viewport inside it: below the 46px title bar and the 60px tab bar */
+const VP = { x: BR.x, y: BR.y + 46 + 60, w: BR.w, h: BR.h - 46 - 60 };
+
+function browser(t, url, viewport, { loading = 0 } = {}) {
+  appWindow(BR.x, BR.y, BR.w, BR.h, 'Chromium', (bx, by, bw, bh) => {
+    g.fillStyle = '#17171c';
+    g.fillRect(bx, by, bw, 60);
+    fillRR(bx + 24, by + 12, 320, 36, 8, '#101014');
+    text('KRYPTOS · The Missing Idea', bx + 44, by + 36, { font: SANS, size: 15, color: '#b9bdc6' });
+    fillRR(bx + 364, by + 12, bw - 420, 36, 18, '#0c0c10');
+    text(url, bx + 392, by + 36, { size: 15, color: '#8b8f99' });
+    // the page load bar, so navigation reads as navigation
+    if (loading > 0 && loading < 1) {
+      g.fillStyle = MET;
+      g.fillRect(bx, by + 58, bw * loading, 2);
+    }
+    viewport(bx, by + 60, bw, bh - 60);
+  });
+}
+
+/* ================================================================ SCENE 2 */
+/* 0:09-0:30 the site itself, scrolling                                     */
+function drawSite(x, y, w, h, scroll) {
+  g.fillStyle = '#000000';
+  g.fillRect(x, y, w, h);
+  g.save();
+  g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.translate(0, -scroll);
+  let cy = y;
+  const pad = 72;
+
+  // hero
+  const heroH = 640;
+  const grad = g.createRadialGradient(x + w / 2, cy + heroH + 60, 40, x + w / 2, cy + heroH + 60, 820);
+  grad.addColorStop(0, 'rgba(168,188,218,0.20)');
+  grad.addColorStop(0.5, 'rgba(168,188,218,0.05)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.fillRect(x, cy, w, heroH + 140);
+  text('A DIGITAL TREASURE HUNT', x + w / 2, cy + 120, { font: SANS, size: 17, weight: 500, color: '#8b8d94', align: 'center', spacing: 3 });
+  text('KRYPTΦS', x + w / 2, cy + 272, { font: SERIF, size: 128, weight: 400, color: '#e8ecf2', align: 'center', spacing: 20 });
+  g.fillStyle = 'rgba(255,255,255,0.12)';
+  g.fillRect(x + w / 2 - 330, cy + 324, 660, 1);
+  text('CASE FILE 001 · THE MISSING IDEA', x + w / 2, cy + 364, { font: SANS, size: 17, weight: 500, color: '#b9bdc6', align: 'center', spacing: 4 });
+  text('“An idea isn\'t worth spreading until someone works to find it.”', x + w / 2, cy + 452, { font: SERIF, size: 34, color: '#dfe3ea', align: 'center' });
+  text('THE CURATOR', x + w / 2, cy + 492, { font: SANS, size: 14, weight: 500, color: '#8b8d94', align: 'center', spacing: 3 });
+  fillRR(x + w / 2 - 128, cy + 534, 256, 58, 29, '#f2f3f5');
+  text('Begin the investigation', x + w / 2, cy + 570, { font: SANS, size: 20, weight: 500, color: '#08080a', align: 'center' });
+  cy += heroH + 150;
+
+  // case file
+  text('The case file', x + pad, cy + 64, { font: SERIF, size: 72, weight: 400, color: '#f2f3f5' });
+  fillRR(x + pad, cy + 118, w - pad * 2, 330, 20, 'rgba(255,255,255,0.025)');
+  strokeRR(x + pad, cy + 118, w - pad * 2, 330, 20, 'rgba(255,255,255,0.075)');
+  [['REPORTED', 'The night before the event'], ['MISSING', 'The closing talk'], ['EVIDENCE', 'One line in the event inbox'], ['SUSPECT', 'Signs only as “The Curator”']]
+    .forEach((l, i) => {
+      text(l[0], x + pad + 40, cy + 176 + i * 74, { font: SANS, size: 13, weight: 500, color: '#8b8d94', spacing: 2.4 });
+      text(l[1], x + pad + 40, cy + 206 + i * 74, { font: SANS, size: 22, color: '#dfe3ea' });
+    });
+  cy += 500;
+
+  // the trail
+  text('Five doors', x + pad, cy + 64, { font: SERIF, size: 72, weight: 400, color: '#f2f3f5' });
+  ['01  THE BRIDGE AT MIDNIGHT', '02  THE CURATOR’S RECORDING', '03  THE FOUR SLIPS', '04  THE SPEAKER WHO NEVER SPOKE', '05  THE CURATOR’S CONFESSION']
+    .forEach((l, i) => {
+      const ly = cy + 130 + i * 84;
+      g.fillStyle = 'rgba(255,255,255,0.07)';
+      g.fillRect(x + pad, ly + 54, w - pad * 2, 1);
+      text(l, x + pad, ly + 26, { font: SERIF, size: 38, weight: 400, color: i === 0 ? '#f2f3f5' : '#4e525b', spacing: 1 });
+    });
+  cy += 600;
+
+  text('Rules and fair play', x + pad, cy + 64, { font: SERIF, size: 72, weight: 400, color: '#f2f3f5' });
+  ['All five stages must be solved in order.', 'Capitals, spaces and punctuation never matter.', 'The final stage asks for a word and a moment.']
+    .forEach((l, i) => text(l, x + pad, cy + 134 + i * 46, { font: SANS, size: 22, color: '#b9bdc6' }));
+  g.restore();
+}
+
+/* ================================================================ SCENE 3 */
+/* 0:30-0:57 the speakers page and the four clicks                          */
+
+/* Card geometry. Four to a row, exactly the proportions the site uses: a 4:5
+   portrait with the name and talk underneath. SCROLL frames the first row.  */
+const GRID = { cols: 4, cardW: 300, gap: 20, portrait: 375, info: 92, headerH: 268, scroll: 232 };
+GRID.cardH = GRID.portrait + GRID.info;
+GRID.left = VP.x + (VP.w - (GRID.cols * GRID.cardW + (GRID.cols - 1) * GRID.gap)) / 2;
+
+/** Absolute canvas rect of card n (1-based), 9 being the slot that flickers. */
+function cardRect(n) {
+  const i = n - 1;
+  return {
+    x: GRID.left + (i % GRID.cols) * (GRID.cardW + GRID.gap),
+    y: VP.y + GRID.headerH - GRID.scroll + Math.floor(i / GRID.cols) * (GRID.cardH + GRID.gap),
+    w: GRID.cardW,
+    h: GRID.cardH,
+  };
+}
+const cardCentre = (n) => { const r = cardRect(n); return { x: r.x + r.w / 2, y: r.y + 150 }; };
+
+/* click schedule: card number -> open at, close at */
+const CARD_CLICKS = [
+  { n: 3, open: 34.4, close: 38.2 },
+  { n: 1, open: 40.0, close: 43.8 },
+  { n: 4, open: 45.6, close: 49.4 },
+  { n: 2, open: 51.2, close: 55.0 },
+];
+/* the modal, in absolute coordinates, so the close button can be clicked */
+const MODAL = { w: 820, h: 360, get x() { return VP.x + (VP.w - this.w) / 2; }, get y() { return VP.y + (VP.h - this.h) / 2 - 10; } };
+const closeBtn = () => ({ x: MODAL.x + MODAL.w - 54, y: MODAL.y + 50 });
+
+function speakerCard(n, t) {
+  const r = cardRect(n);
+  const s = SPEAKERS[n - 1];
+  const click = CARD_CLICKS.find((c) => c.n === n);
+  const press = click && t >= click.open && t < click.open + 0.18;
+  const lit = click && t >= click.open && t < click.close;
+  const k = press ? 0.975 : 1;
+  g.save();
+  g.translate(r.x + r.w / 2, r.y + r.h / 2);
+  g.scale(k, k);
+  g.translate(-r.w / 2, -r.h / 2);
+
+  fillRR(0, 0, r.w, r.h, 16, 'rgba(255,255,255,0.028)');
+  clipRR(0, 0, r.w, r.h, 16, () => {
+    // the real still, cover-fitted and desaturated exactly like the site
+    drawCover(IMG[s.file], 0, 0, r.w, GRID.portrait, { grayscale: !lit, brightness: lit ? 1.04 : 1 });
+    // the scrim the site lays over the bottom of every portrait
+    const sc = g.createLinearGradient(0, GRID.portrait - 150, 0, GRID.portrait);
+    sc.addColorStop(0, 'rgba(0,0,0,0)');
+    sc.addColorStop(1, 'rgba(0,0,0,0.78)');
+    g.fillStyle = sc;
+    g.fillRect(0, GRID.portrait - 150, r.w, 150);
+    // index and event badge
+    text(String(n).padStart(2, '0'), 16, 32, { size: 15, color: 'rgba(255,255,255,0.72)' });
+    const bw = g.measureText(s.event).width;
+    g.font = `400 13px ${MONO}`;
+    const ew = g.measureText(s.event).width + 20;
+    fillRR(r.w - 16 - ew, 14, ew, 24, 12, 'rgba(0,0,0,0.6)');
+    strokeRR(r.w - 16 - ew, 14, ew, 24, 12, 'rgba(255,255,255,0.14)');
+    text(s.event, r.w - 16 - ew / 2, 31, { size: 13, color: 'rgba(255,255,255,0.78)', align: 'center' });
+    void bw;
+    // name + talk
+    text(ellipsis(s.name, r.w - 32, SANS, 20, 600), 16, GRID.portrait + 32, { font: SANS, size: 20, weight: 600, color: PAPER });
+    text(ellipsis(s.talk, r.w - 32, SANS, 15), 16, GRID.portrait + 56, { font: SANS, size: 15, color: '#8b8d94' });
+    text(s.topic.toUpperCase(), 16, GRID.portrait + 80, { font: SANS, size: 11, weight: 500, color: '#5a5c63', spacing: 1.6 });
+    text(String(s.year), r.w - 16, GRID.portrait + 80, { size: 12, color: '#5a5c63', align: 'right' });
+  });
+  strokeRR(0, 0, r.w, r.h, 16, lit ? 'rgba(195,206,221,0.6)' : 'rgba(255,255,255,0.075)');
+  g.restore();
+}
+
+function drawSpeakersPage(x, y, w, h, t) {
+  g.fillStyle = '#000000';
+  g.fillRect(x, y, w, h);
+  g.save();
+  g.beginPath(); g.rect(x, y, w, h); g.clip();
+
+  /*
+   * After the fourth card closes the page scrolls on, which is the only reason
+   * the ninth slot is ever in frame: it sits in a third row that nothing else
+   * in this recording has any reason to visit.
+   */
+  const extra = 880 * ramp(t, 55.05, 56.05);
+  g.translate(0, -extra);
+
+  // header, scrolled up with the grid
+  const hy = y - GRID.scroll;
+  text('STAGE 04', GRID.left, hy + 60, { font: SANS, size: 13, weight: 500, color: '#8b8d94', spacing: 2.4 });
+  text('Speakers', GRID.left, hy + 150, { font: SERIF, size: 76, weight: 400, color: '#f2f3f5' });
+  text('The voices on our red circle this year.', GRID.left, hy + 196, { font: SANS, size: 20, color: '#8b8d94' });
+
+  for (let n = 1; n <= 8; n++) speakerCard(n, t);
+
+  // the ninth slot: it exists for a moment, and only once
+  const ghost = window01(t, 55.8, 57.1, 0.28);
+  if (ghost > 0) {
+    const r = cardRect(9);
+    g.save();
+    g.globalAlpha = ghost;
+    fillRR(r.x, r.y, r.w, r.h, 16, '#020203');
+    strokeRR(r.x, r.y, r.w, r.h, 16, 'rgba(200,55,42,0.45)');
+    text('09', r.x + 16, r.y + 32, { size: 15, color: 'rgba(200,55,42,0.8)' });
+    g.save();
+    g.globalAlpha = ghost * 0.5;
+    g.strokeStyle = MET;
+    g.lineWidth = 3;
+    g.beginPath(); g.ellipse(r.x + r.w / 2, r.y + GRID.portrait / 2, 30, 27, 0, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(r.x + r.w / 2, r.y + GRID.portrait / 2 - 44); g.lineTo(r.x + r.w / 2, r.y + GRID.portrait / 2 + 44); g.stroke();
+    g.restore();
+    g.restore();
+  }
+  g.restore();
+
+  // the opened speaker, as a modal over the page
+  const open = CARD_CLICKS.find((c) => t >= c.open && t < c.close);
+  if (open) {
+    const a = window01(t, open.open, open.close, 0.26);
+    const s = SPEAKERS[open.n - 1];
+    g.save();
+    g.globalAlpha = a;
+    g.fillStyle = 'rgba(0,0,0,0.76)';
+    g.fillRect(x, y, w, h);
+    const { x: mx, y: my, w: mw, h: mh } = { x: MODAL.x, y: MODAL.y, w: MODAL.w, h: MODAL.h };
+    fillRR(mx, my, mw, mh, 22, '#101013');
+    strokeRR(mx, my, mw, mh, 22, 'rgba(255,255,255,0.1)');
+    clipRR(mx + 40, my + 40, 112, 140, 14, () => drawCover(IMG[s.file], mx + 40, my + 40, 112, 140));
+    text(s.name, mx + 180, my + 86, { font: SERIF, size: 44, weight: 400, color: '#f2f3f5' });
+    text(`${s.event} · ${s.year}`, mx + 180, my + 122, { font: SANS, size: 15, color: '#8b8d94', spacing: 1 });
+    text(ellipsis(s.talk, mw - 80, SANS, 23, 600), mx + 40, my + 236, { font: SANS, size: 23, weight: 600, color: '#dfe3ea' });
+    text('Catalogue entry. Portrait and talk as supplied by the speaker.', mx + 40, my + 272, { font: SANS, size: 17, color: '#8b8d94' });
+    // close button
+    const cb = closeBtn();
+    strokeRR(cb.x - 22, cb.y - 22, 44, 44, 22, 'rgba(255,255,255,0.22)');
+    g.strokeStyle = '#b9bdc6'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(cb.x - 9, cb.y - 9); g.lineTo(cb.x + 9, cb.y + 9); g.moveTo(cb.x + 9, cb.y - 9); g.lineTo(cb.x - 9, cb.y + 9); g.stroke();
+    g.restore();
+  }
+}
+
+/* ================================================================ SCENE 4 */
+/* 0:57-1:12 the notes window — slip Φ I is typed, read, and deleted        */
+const NOTE = { x: 420, y: 250, w: 1080, h: 520 };
+function notesApp(t) {
+  openWindow(t, 56.8, 71.4, () => {
+    appWindow(NOTE.x, NOTE.y, NOTE.w, NOTE.h, 'untitled — notes', (bx, by, bw, bh) => {
+      g.fillStyle = '#0c0c10';
+      g.fillRect(bx, by, bw, bh);
+      text('Edited 23:42', bx + 48, by + 64, { font: SANS, size: 16, color: '#5a5c63' });
+      g.fillStyle = 'rgba(255,255,255,0.07)';
+      g.fillRect(bx + 48, by + 88, bw - 96, 1);
+
+      // the mark is written first, then the slip, then both are deleted
+      const markShown = t >= 58.2 ? Math.floor(clamp((t - 58.2) / 0.9, 0, 1) * 3) : 0;
+      let shown = t >= 59.6 ? Math.floor(clamp((t - 59.6) / 2.2, 0, 1) * SLIP_I.length) : 0;
+      let mShown = markShown;
+      if (t >= 68.6) {
+        const d = clamp((t - 68.6) / 1.4, 0, 1);
+        shown = Math.floor(SLIP_I.length * (1 - Math.min(1, d * 1.6)));
+        mShown = Math.floor(3 * (1 - clamp((d - 0.6) / 0.4, 0, 1)));
+      }
+      const mark = 'Φ I'.slice(0, mShown);
+      const body = SLIP_I.slice(0, shown);
+      text(mark, bx + 48, by + 180, { font: SERIF, size: 52, weight: 500, color: MET, spacing: 3 });
+      text(body, bx + 150, by + 180, { size: 48, weight: 500, color: PAPER, spacing: 4 });
+
+      // caret, parked after whatever has been typed
+      g.font = `500 48px ${MONO}`;
+      const wdt = [...body].reduce((n, ch) => n + g.measureText(ch).width + 4, 0);
+      if ((Math.floor(t * 1.6) % 2) === 0 || (t > 59.6 && t < 62)) {
+        g.fillStyle = MET;
+        g.fillRect(bx + 152 + wdt, by + 144, 4, 48);
+      }
+      if (t >= 63 && t < 68.4) {
+        text('one of four', bx + 48, by + 268, { font: SANS, size: 17, color: '#4e525b' });
+      }
+    }, { titleRight: 'autosaved' });
+  });
+}
+
+/* ================================================================ SCENE 5 */
+/* 1:12-1:44 the folder, the redacted page that still carries slip Φ II     */
+const FIND = { x: 300, y: 180, w: 1320, h: 720 };
+function finderApp(t) {
+  openWindow(t, 72.0, 103.4, () => {
+    appWindow(FIND.x, FIND.y, FIND.w, FIND.h, 'closing-talk', (bx, by, bw, bh) => {
+      g.fillStyle = '#0c0c10';
+      g.fillRect(bx, by, bw, bh);
+      g.fillStyle = '#101014';
+      g.fillRect(bx, by, 260, bh);
+      g.fillStyle = 'rgba(255,255,255,0.06)';
+      g.fillRect(bx + 259, by, 1, bh);
+      ['ideas', 'closing-talk', 'archive', 'recordings'].forEach((l, i) => {
+        if (i === 1) fillRR(bx + 16, by + 38 + i * 46, 228, 36, 8, 'rgba(255,255,255,0.06)');
+        text(l, bx + 34, by + 62 + i * 46, { font: SANS, size: 18, color: i === 1 ? PAPER : '#6f7480' });
+      });
+      text('ideas / closing-talk', bx + 300, by + 56, { font: SANS, size: 18, color: '#8b8f99' });
+
+      const files = [['final_talk.txt', '2 KB'], ['notes_draft.txt', '6 KB'], ['stage_plan.pdf', '1.1 MB'], ['red_circle.png', '420 KB']];
+      files.forEach((f, i) => {
+        const fy = by + 100 + i * 56;
+        const selected = i === 0 && t >= 84.0;
+        if (selected) fillRR(bx + 292, fy - 4, bw - 340, 46, 8, 'rgba(195,206,221,0.10)');
+        text(f[0], bx + 312, fy + 26, { size: 20, color: selected ? '#ffffff' : '#b9bdc6' });
+        text(f[1], bx + bw - 60, fy + 26, { font: SANS, size: 16, color: '#5b5f68', align: 'right' });
+      });
+
+      // the opened document: everything redacted except one line the redactor missed
+      const da = window01(t, 85.6, 103.2, 0.4);
+      if (da > 0) {
+        g.save();
+        g.globalAlpha = da;
+        const dx = bx + 312, dy = by + 350, dw = bw - 372, dh = 300;
+        fillRR(dx, dy, dw, dh, 14, '#141418');
+        strokeRR(dx, dy, dw, dh, 14, 'rgba(195,206,221,0.26)');
+        text('final_talk.txt', dx + 28, dy + 42, { font: SANS, size: 16, color: '#8b8f99' });
+        text('READ ONLY', dx + dw - 28, dy + 42, { font: SANS, size: 14, color: '#5b5f68', align: 'right' });
+        g.fillStyle = 'rgba(255,255,255,0.07)';
+        g.fillRect(dx + 28, dy + 62, dw - 56, 1);
+        for (let i = 0; i < 5; i++) {
+          if (i === 2) continue;
+          const lw = [0.86, 0.68, 0, 0.78, 0.46][i] * (dw - 56);
+          g.fillStyle = '#000000';
+          g.fillRect(dx + 28, dy + 86 + i * 36, lw, 24);
+        }
+        // the line that survived
+        text('Φ II', dx + 28, dy + 180, { font: SERIF, size: 32, weight: 500, color: MET, spacing: 2 });
+        text(SLIP_II, dx + 110, dy + 180, { size: 30, weight: 500, color: PAPER, spacing: 4 });
+        text('ACCESS DENIED  ·  REMAINDER REDACTED', dx + dw / 2, dy + 258, { font: SANS, size: 20, weight: 600, color: EMBER, align: 'center', spacing: 2.4 });
+        g.restore();
+      }
+    });
+  });
+}
+
+/* ================================================================ SCENE 6 */
+/* 1:44-1:52 the terminal — slip Φ III, then the sign-off                   */
+const TERM = { x: 420, y: 300, w: 1080, h: 440 };
+function terminalApp(t) {
+  openWindow(t, 103.8, 112.6, () => {
+    appWindow(TERM.x, TERM.y, TERM.w, TERM.h, 'curator — bash — 80×24', (bx, by, bw, bh) => {
+      g.fillStyle = '#07070a';
+      g.fillRect(bx, by, bw, bh);
+      const cmd = 'cat slips/phi.iii';
+      const typed = cmd.slice(0, Math.floor(clamp((t - 104.6) / 1.5, 0, 1) * cmd.length));
+      text('curator@laptop ~ %', bx + 36, by + 60, { size: 22, color: '#5f6a5f' });
+      text(typed, bx + 300, by + 60, { size: 22, color: '#cfe8cf' });
+      if (t >= 106.4) {
+        text(SLIP_III, bx + 36, by + 110, { size: 30, weight: 500, color: PAPER, spacing: 4 });
+        text('Φ III', bx + 36, by + 152, { font: SERIF, size: 26, weight: 500, color: MET, spacing: 2 });
+        text('— 3 of 4 on this machine. the last one was never here.', bx + 110, by + 152, { font: SANS, size: 17, color: '#5f6a5f' });
+      }
+      if (t >= 108.2) {
+        text('curator@laptop ~ %', bx + 36, by + 214, { size: 22, color: '#5f6a5f' });
+        const line = 'the idea is safe with me';
+        const shown = line.slice(0, Math.floor(clamp((t - 108.6) / 2.6, 0, 1) * line.length));
+        text(shown, bx + 300, by + 214, { size: 22, color: '#cfe8cf' });
+        g.font = `400 22px ${MONO}`;
+        if ((Math.floor(t * 1.6) % 2) === 0) {
+          g.fillStyle = '#cfe8cf';
+          g.fillRect(bx + 302 + g.measureText(shown).width, by + 194, 11, 24);
+        }
+      }
+    });
+  });
+}
+
+/* ============================================================== THE SIGN-OFF */
+function signOff(t) {
+  const a = ramp(t, 112.4, 113.6);
+  if (a <= 0) return;
+  g.save();
+  g.globalAlpha = a;
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, W, H);
+  // the phi draws itself: the stroke first, then the circle closes around it
+  const p = ramp(t, 113.4, 115.4);
+  g.save();
+  g.translate(W / 2, H / 2 - 60);
+  g.strokeStyle = MET;
+  g.lineWidth = 11;
+  g.lineCap = 'round';
+  g.shadowColor = 'rgba(195,206,221,0.6)';
+  g.shadowBlur = 40;
+  const s = 104;
+  const bar = Math.min(1, p * 2);
+  g.beginPath();
+  g.moveTo(0, -s * 1.28);
+  g.lineTo(0, -s * 1.28 + 2 * s * 1.28 * bar);
+  g.stroke();
+  if (p > 0.5) {
+    const q = (p - 0.5) * 2;
+    g.beginPath();
+    g.ellipse(0, 0, s * 0.72, s * 0.64, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q);
+    g.stroke();
+  }
+  g.restore();
+  const wa = ramp(t, 115.6, 116.6);
+  if (wa > 0) {
+    g.globalAlpha = a * wa;
+    text('Watch it again.', W / 2, H / 2 + 150, { font: SERIF, size: 66, weight: 400, color: '#ffffff', align: 'center', spacing: 4 });
+  }
+  g.restore();
+}
+
+/* ============================================================== THE FLASHES */
+/* Four single-word flashes. Identical in style, position and duration, so no
+   flash can be told from another by how it looks. 12 frames = 0.4 s.        */
+const FLASHES = [
+  { t: 18, word: 'LANTERN' },
+  { t: 27, word: 'BRIDGE' },
+  { t: 78, word: 'SPARK' },
+  { t: 87, word: 'ECHO' },
+];
+const FLASH_LEN = 0.4;
+function flashes(t, frame) {
+  const f = FLASHES.find((x) => t >= x.t && t < x.t + FLASH_LEN);
+  if (!f) return;
+  g.save();
+  g.fillStyle = 'rgba(4,4,6,0.82)';
+  g.fillRect(0, 0, W, H);
+  const jitter = (rnd(frame) - 0.5) * 6;
+  g.font = `400 170px ${SERIF}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.globalCompositeOperation = 'lighter';
+  g.fillStyle = 'rgba(120,160,220,0.9)';
+  g.fillText(f.word, W / 2 - 7 + jitter, H / 2);
+  g.fillStyle = 'rgba(210,120,100,0.6)';
+  g.fillText(f.word, W / 2 + 7 - jitter, H / 2);
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#ffffff';
+  g.fillText(f.word, W / 2 + jitter * 0.3, H / 2);
+  g.restore();
+}
+
+/* ============================================================ screen polish */
+function scanlines(frame) {
+  g.save();
+  g.globalAlpha = 0.025;
+  g.fillStyle = '#ffffff';
+  for (let y = (frame % 3); y < H; y += 3) g.fillRect(0, y, W, 1);
+  g.restore();
+  const v = g.createRadialGradient(W / 2, H / 2, H * 0.54, W / 2, H / 2, H * 1.05);
+  v.addColorStop(0, 'rgba(0,0,0,0)');
+  v.addColorStop(1, 'rgba(0,0,0,0.26)');
+  g.fillStyle = v;
+  g.fillRect(0, 0, W, H);
+}
+
+/* ================================================================== CURSOR */
+/* Every click below has the pointer sitting on the thing it clicks, and the
+   pointer always arrives before the click and leaves after it.             */
+const C3 = cardCentre(3), C1 = cardCentre(1), C4 = cardCentre(4), C2 = cardCentre(2);
+const CB = closeBtn();
+const CURSOR_KEYS = [
+  { t: 0, x: 980, y: 820 }, { t: 5.4, x: 980, y: 820 },
+  { t: 8.4, x: 560, y: 320 },                              // reach for the browser
+  { t: 12, x: 820, y: 480 }, { t: 17, x: 1180, y: 560 },
+  { t: 22, x: 860, y: 700 }, { t: 27, x: 1040, y: 470 },
+  { t: 30.2, x: 760, y: 148 }, { t: 30.9, x: 760, y: 148 }, // address bar
+  { t: 33.6, x: C3.x, y: C3.y }, { t: 34.4, x: C3.x, y: C3.y },
+  { t: 37.4, x: CB.x, y: CB.y }, { t: 38.2, x: CB.x, y: CB.y },
+  { t: 39.2, x: C1.x, y: C1.y }, { t: 40.0, x: C1.x, y: C1.y },
+  { t: 43.0, x: CB.x, y: CB.y }, { t: 43.8, x: CB.x, y: CB.y },
+  { t: 44.8, x: C4.x, y: C4.y }, { t: 45.6, x: C4.x, y: C4.y },
+  { t: 48.6, x: CB.x, y: CB.y }, { t: 49.4, x: CB.x, y: CB.y },
+  { t: 50.4, x: C2.x, y: C2.y }, { t: 51.2, x: C2.x, y: C2.y },
+  { t: 54.2, x: CB.x, y: CB.y }, { t: 55.0, x: CB.x, y: CB.y },
+  { t: 55.9, x: 540, y: 760 }, { t: 56.5, x: 700, y: 360 }, { t: 57.0, x: 700, y: 360 },  // open notes
+  { t: 59.4, x: 600, y: 596 },
+  { t: 66, x: 880, y: 620 },
+  { t: 68.2, x: 720, y: 468 }, { t: 68.6, x: 720, y: 468 },  // select + delete
+  { t: 70.8, x: 470, y: 272 }, { t: 71.2, x: 470, y: 272 },  // close notes
+  { t: 73.6, x: 640, y: 420 },                               // into the folder
+  { t: 83.6, x: 700, y: 492 }, { t: 84.0, x: 700, y: 492 },  // final_talk.txt
+  { t: 84.3, x: 700, y: 492 },
+  { t: 90, x: 1120, y: 720 }, { t: 97, x: 880, y: 640 },
+  { t: 102.8, x: 340, y: 230 }, { t: 103.2, x: 340, y: 230 }, // close the folder
+  { t: 106, x: 900, y: 760 }, { t: 112, x: 980, y: 820 }, { t: 120, x: 980, y: 820 },
+];
+function cursorAt(t) {
+  const k = CURSOR_KEYS;
+  if (t <= k[0].t) return k[0];
+  for (let i = 1; i < k.length; i++) {
+    if (t <= k[i].t) {
+      const a = k[i - 1], b = k[i];
+      const p = (t - a.t) / (b.t - a.t);
+      const e = p * p * (3 - 2 * p);
+      return { x: lerp(a.x, b.x, e), y: lerp(a.y, b.y, e) };
+    }
+  }
+  return k[k.length - 1];
+}
+const CLICKS = [30.9, 34.4, 38.2, 40.0, 43.8, 45.6, 49.4, 51.2, 55.0, 57.0, 68.6, 71.2, 84.0, 84.26, 103.2];
+const pressedAt = (t) => CLICKS.some((c) => t >= c && t < c + 0.12);
+
+/* ================================================================== FRAME */
+function drawFrame(frame) {
+  const t = frame / FPS;
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, W, H);
+
+  // 0:00-0:02.4 black with only the REC badge, then the desktop fades up
+  const deskA = ramp(t, 2.0, 4.0);
+  if (deskA > 0) {
+    g.save();
+    g.globalAlpha = deskA;
+    desktop(t);
+    g.restore();
+  }
+
+  // the browser is the only window that stays open the whole way through
+  const brA = window01(t, 7.4, 112.4, 0.5);
+  if (brA > 0) {
+    g.save();
+    g.globalAlpha = brA;
+    const speakers = t >= 31.3;
+    const url = speakers ? 'kryptos.live/speakers' : 'kryptos.live/hunt';
+    const loading = speakers ? ramp(t, 30.9, 31.6) : 0;
+    const scroll = lerp(0, 1520, ramp(t, 10.5, 21)) + lerp(0, 460, ramp(t, 22.5, 29.5));
+    browser(t, url, (vx, vy, vw, vh) => {
+      if (speakers) drawSpeakersPage(vx, vy, vw, vh, t);
+      else drawSite(vx, vy, vw, vh, scroll);
+    }, { loading });
+    g.restore();
+  }
+
+  notesApp(t);
+  finderApp(t);
+  terminalApp(t);
+
+  // the sticky note is stuck to the screen, so it sits on top of every window
+  if (t < 112.4) stickyNote(ramp(t, 3.4, 5.0) * (1 - ramp(t, 111.6, 112.4)));
+
+  if (t > 1.2 && t < 112.6) {
+    const c = cursorAt(t);
+    g.save();
+    g.globalAlpha = window01(t, 1.2, 112.6, 0.6);
+    cursor(c.x, c.y, pressedAt(t));
+    g.restore();
+  }
+
+  scanlines(frame);
+  flashes(t, frame);
+  signOff(t);
+  recBadge(t);
+
+  const fadeIn = 1 - ramp(t, 0, 0.8);
+  if (fadeIn > 0) { g.fillStyle = `rgba(0,0,0,${fadeIn})`; g.fillRect(0, 0, W, H); }
+  const fadeOut = ramp(t, 118.4, 119.9);
+  if (fadeOut > 0) { g.fillStyle = `rgba(0,0,0,${fadeOut})`; g.fillRect(0, 0, W, H); }
+}
+
+window.drawFrame = drawFrame;
+window.TOTAL_FRAMES = TOTAL;
+window.FLASHES = FLASHES;
+window.ready = Promise.all([document.fonts.ready, loadImages()]).then(() => { drawFrame(0); return true; });
+</script>
+</body>
+</html>

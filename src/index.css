@@ -1,0 +1,694 @@
+@import 'tailwindcss';
+
+/* =============================================================================
+   KRYPTΦS — design system
+
+   One surface (black), one metal (pale steel), two typefaces: EB/Cormorant
+   Garamond for display, Inter for everything a person has to read quickly.
+   Nothing shouts. The restraint is the brand.
+   ========================================================================== */
+
+@theme {
+  /* Surfaces: true black, lifted in very small steps. */
+  --color-void: #000000;
+  --color-pitch: #060607;
+  --color-coal: #0b0b0d;
+  --color-smoke: #111113;
+  --color-slate: #17171a;
+  --color-line: #262629;
+  --color-line-soft: #18181b;
+
+  /* The metal. The primary accent: cool, used like a thin inlay. */
+  --color-signal: #c3cedd;
+  --color-signal-dim: #6a7484;
+  --color-signal-glow: rgba(195, 206, 221, 0.4);
+
+  /*
+   * The ember. One deep red, rationed: the REC light, a live stage marker,
+   * the circle every speaker stands on, the Curator's own card, and the last
+   * reveal. It never carries body text and never fills a large area.
+   */
+  --color-ember: #c8372a;
+  --color-ember-deep: #7d1c14;
+  --color-ember-glow: rgba(200, 55, 42, 0.42);
+
+  /* A refusal from the Curator: warm, desaturated, never alarming. */
+  --color-refuse: #c97b6b;
+
+  --color-ash: #8b8d94;
+  --color-ash-dim: #5a5c63;
+  --color-paper: #f2f3f5;
+
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Cormorant Garamond Variable', 'EB Garamond Variable', 'Cormorant Garamond', Garamond, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --text-display: clamp(3.2rem, 12vw, 10rem);
+  --text-title: clamp(2.2rem, 5vw, 4rem);
+  --text-heading: clamp(1.6rem, 3vw, 2.25rem);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-void);
+    color: var(--color-paper);
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    font-feature-settings: 'ss01', 'cv11';
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: rgba(195, 206, 221, 0.22);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 1px solid var(--color-signal);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2e2e33 transparent;
+  }
+  img { -webkit-user-drag: none; }
+}
+
+/* ========================================================= ambient texture */
+.grain {
+  position: fixed;
+  inset: -50%;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grain 1.2s steps(5) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-3%, 2%); }
+  50% { transform: translate(2%, -3%); }
+  75% { transform: translate(-1%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+.vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(135% 95% at 50% 20%, transparent 46%, rgba(0, 0, 0, 0.75) 100%);
+}
+/* A faint engraved grid — the plate the case is etched on. */
+.gridlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.016) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.016) 1px, transparent 1px);
+  background-size: 80px 80px;
+  mask-image: radial-gradient(120% 85% at 50% 8%, #000 18%, transparent 72%);
+}
+.scanlines {
+  background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px);
+}
+
+/* The horizon: a cold pool of light the brand rises out of. */
+.horizon {
+  --h: clamp(260px, 50vh, 560px);
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--h) * -0.62);
+  width: max(160vw, 1300px);
+  height: var(--h);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(58% 54% at 50% 24%, rgba(226, 234, 246, 0.1), transparent 72%),
+    radial-gradient(closest-side, rgba(168, 184, 208, 0.13) 0 54%, rgba(90, 102, 120, 0.07) 80%, transparent 100%);
+  filter: blur(36px);
+}
+.horizon-line {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 1px;
+  width: min(1200px, 86vw);
+  transform: translateX(-50%);
+  background: linear-gradient(to right, transparent, rgba(195, 206, 221, 0.3), transparent);
+}
+.stage-spot {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(1200px, 150vw);
+  height: 100%;
+  transform: translateX(-50%);
+  background: radial-gradient(42% 72% at 50% 100%, rgba(224, 232, 244, 0.07), transparent 76%);
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .horizon { --h: 220px; width: 240vw; bottom: -120px; }
+}
+
+/* Ambient pools of light behind content. */
+.glow {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(90px);
+  opacity: 0.5;
+}
+.glow-signal { background: radial-gradient(circle, rgba(170, 190, 220, 0.22), transparent 68%); }
+.glow-ember { background: radial-gradient(circle, rgba(200, 55, 42, 0.3), transparent 66%); }
+
+.rec-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--color-ember);
+  box-shadow: 0 0 10px 1px var(--color-ember-glow);
+  animation: rec 2.4s ease-in-out infinite;
+}
+@keyframes rec {
+  0%, 55% { opacity: 1; }
+  78%, 100% { opacity: 0.18; }
+}
+
+@layer components {
+  /* ================================================================ display */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--text-title);
+    line-height: 1.04;
+    letter-spacing: 0.004em;
+    color: var(--color-paper);
+  }
+  .display-sm {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--text-heading);
+    line-height: 1.1;
+    letter-spacing: 0.006em;
+  }
+  .serif { font-family: var(--font-display); font-weight: 400; }
+
+  /* =================================================================== glass */
+  /*
+   * Three layers make the glass read as a physical sheet rather than a tint:
+   * a top-lit gradient, a hairline that is brighter along the top edge than
+   * the bottom, and a long soft shadow that puts the panel above the page.
+   */
+  .panel {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.042), rgba(255, 255, 255, 0.01) 46%, rgba(255, 255, 255, 0) 100%),
+      rgba(12, 12, 14, 0.66);
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 22px;
+    backdrop-filter: blur(20px) saturate(118%);
+    -webkit-backdrop-filter: blur(20px) saturate(118%);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.07) inset,
+      0 0 0 1px rgba(0, 0, 0, 0.3),
+      0 2px 6px -2px rgba(0, 0, 0, 0.6),
+      0 44px 90px -60px rgba(0, 0, 0, 1);
+  }
+  /* The lit top edge, drawn separately so it survives a background change. */
+  .panel::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    border-radius: inherit;
+    background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.16) 18%, rgba(255, 255, 255, 0.16) 82%, transparent);
+    pointer-events: none;
+  }
+  .panel-flush {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 64%), rgba(8, 8, 10, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 16px;
+  }
+  /* A panel that is "live": the Curator is watching this one. */
+  .panel-live {
+    border-color: rgba(195, 206, 221, 0.28);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.08) inset,
+      0 0 0 1px rgba(195, 206, 221, 0.05),
+      0 50px 100px -60px rgba(160, 180, 210, 0.35);
+  }
+  /* A panel the ember is on: the Curator's own things. */
+  .panel-ember {
+    border-color: rgba(200, 55, 42, 0.34);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.07) inset,
+      0 0 0 1px rgba(200, 55, 42, 0.07),
+      0 50px 110px -60px rgba(200, 55, 42, 0.5);
+  }
+
+  /* The thin label above every section. */
+  .eyebrow {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-ash);
+  }
+
+  .rule {
+    height: 1px;
+    background: linear-gradient(to right, rgba(255, 255, 255, 0.14), transparent);
+  }
+  .hairline { border-color: rgba(255, 255, 255, 0.07); }
+
+  /* ================================================================ wordmark */
+  .wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    /* the trailing letterspace would push the mark off-centre */
+    padding-right: 0.16em;
+    line-height: 1;
+    background: linear-gradient(176deg, #ffffff 2%, #dfe3ea 30%, #a9b0bd 60%, #eef1f6 88%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  .wordmark .phi {
+    font-weight: 400;
+    /* EB Garamond carries the Greek; nudge it to sit with Cormorant's caps */
+    font-size: 0.97em;
+  }
+  .wordmark-glow {
+    filter: drop-shadow(0 0 34px rgba(190, 206, 230, 0.22));
+  }
+
+  /* ================================================================== decode */
+  /* Headline text settles out of a blur, the way a decrypt resolves. */
+  .decode { display: inline-block; }
+  .decode.is-decoding { animation: decode 0.85s var(--ease-out-expo) 1; }
+  @keyframes decode {
+    0% { opacity: 0.35; filter: blur(7px); letter-spacing: 0.14em; }
+    60% { opacity: 1; filter: blur(0.5px); }
+    100% { opacity: 1; filter: blur(0); letter-spacing: inherit; }
+  }
+
+  /* ================================================================ redacted */
+  .redact {
+    position: relative;
+    cursor: pointer;
+    border-radius: 2px;
+    background: rgba(242, 243, 245, 0.92);
+    color: transparent;
+    transition: background 0.4s var(--ease-out-expo), color 0.4s var(--ease-out-expo);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 0.18em;
+  }
+  .redact:hover,
+  .redact:focus-visible,
+  .redact[data-open='true'] {
+    background: rgba(195, 206, 221, 0.12);
+    color: var(--color-paper);
+  }
+
+  .dossier {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0)),
+      var(--color-coal);
+  }
+  .stamp {
+    border: 1px solid rgba(195, 206, 221, 0.4);
+    color: var(--color-signal);
+    border-radius: 999px;
+    letter-spacing: 0.22em;
+  }
+
+  .ripple-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border-radius: 999px;
+    border: 1px solid rgba(195, 206, 221, 0.45);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  /* ================================================================== cursor */
+  .cursor-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 26px;
+    height: 26px;
+    margin: -13px 0 0 -13px;
+    border-radius: 999px;
+    border: 1px solid rgba(226, 232, 242, 0.32);
+    pointer-events: none;
+    z-index: 70;
+    transition: width 0.3s var(--ease-out-expo), height 0.3s var(--ease-out-expo), margin 0.3s var(--ease-out-expo), background 0.3s ease, border-color 0.3s ease, opacity 0.3s ease;
+  }
+  .cursor-ring.is-active {
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    border-color: rgba(226, 232, 242, 0.6);
+    background: rgba(226, 232, 242, 0.05);
+  }
+
+  /* ================================================================== inputs */
+  .field {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 0.95rem 1.05rem;
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    letter-spacing: 0.06em;
+    transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.3s ease;
+  }
+  .field::placeholder { color: #4e5057; letter-spacing: 0.04em; }
+  .field:focus {
+    outline: none;
+    border-color: rgba(195, 206, 221, 0.6);
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: 0 0 0 4px rgba(195, 206, 221, 0.07);
+  }
+  .field-lg {
+    font-size: 1.1rem;
+    padding: 1.1rem 1.2rem;
+    letter-spacing: 0.14em;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 2.875rem;
+    padding: 0.75rem 1.4rem;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: -0.008em;
+    transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.35s ease, transform 0.18s var(--ease-out-expo), opacity 0.2s;
+    white-space: nowrap;
+  }
+  .btn:not(:disabled):hover { transform: translateY(-1px); }
+  .btn:not(:disabled):active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(180deg, #ffffff, #d9dde4);
+    color: #08080a;
+    box-shadow: 0 12px 34px -18px rgba(220, 228, 240, 0.8);
+  }
+  .btn-primary:not(:disabled):hover {
+    background: linear-gradient(180deg, #ffffff, #eef1f5);
+    box-shadow: 0 16px 42px -16px rgba(220, 228, 240, 0.85);
+  }
+  .btn-ghost {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: var(--color-paper);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .btn-ghost:not(:disabled):hover { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.055); }
+  .btn-quiet {
+    color: var(--color-ash);
+    padding-inline: 0.75rem;
+  }
+  .btn-quiet:hover { color: var(--color-paper); }
+
+  /* The Curator always speaks in the typewriter. */
+  .prose-curator {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    line-height: 1.8;
+    letter-spacing: 0;
+  }
+
+  /* ============================================================ speaker card */
+  .tilt {
+    transform-style: preserve-3d;
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+  .tilt-inner { transform: translateZ(26px); }
+  .tilt-sheen {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(440px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, 0.1), transparent 46%);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .group\/card:hover .tilt-sheen { opacity: 1; }
+
+  /* ============================================================ evidence tag */
+  .evidence-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.025);
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ash);
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+
+  .filmstrip {
+    background-image: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 14px);
+  }
+
+  /* A quiet underline for links in running text. */
+  .link {
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-decoration-color: rgba(195, 206, 221, 0.45);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.25s ease;
+  }
+  .link:hover { text-decoration-color: var(--color-signal); }
+}
+
+/* Shimmer used by skeletons */
+@keyframes shimmer {
+  0% { background-position: -600px 0; }
+  100% { background-position: 600px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.06) 300px, rgba(255, 255, 255, 0.025) 600px);
+  background-size: 600px 100%;
+  animation: shimmer 1.8s linear infinite;
+}
+
+/* The range input on the decoding desk. */
+input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 2px;
+  border-radius: 999px;
+  outline: none;
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff, #c6ccd6);
+  border: none;
+  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.9);
+  cursor: pointer;
+}
+input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff, #c6ccd6);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .grain,
+  .rec-dot,
+  .skeleton { animation: none; }
+  .decode.is-decoding { animation: none; }
+  .cursor-ring { display: none; }
+  .btn:not(:disabled):hover { transform: none; }
+}
+
+/* =============================================================================
+   STAGE IDENTITY
+
+   Every stage is the same design system wearing a different light. A page sets
+   --accent and --accent-glow once; the eyebrow, the rule, the active marker and
+   the ambient pool all read from them, so a stage feels like its own room
+   without any of them leaving the house.
+   ========================================================================== */
+[data-stage] {
+  --accent: var(--color-signal);
+  --accent-glow: rgba(195, 206, 221, 0.3);
+}
+[data-stage='1'] { --accent: #9db4cf; --accent-glow: rgba(157, 180, 207, 0.3); }  /* the gorge at midnight */
+[data-stage='2'] { --accent: #d2a06a; --accent-glow: rgba(210, 160, 106, 0.28); } /* tape and lamp light */
+[data-stage='3'] { --accent: #c3cedd; --accent-glow: rgba(195, 206, 221, 0.3); }  /* graphite and paper */
+[data-stage='4'] { --accent: #c8372a; --accent-glow: rgba(200, 55, 42, 0.34); }   /* the circle */
+[data-stage='5'] { --accent: #e9ebef; --accent-glow: rgba(233, 235, 239, 0.26); } /* the confession, lit white */
+
+.accent-text { color: var(--accent); }
+.accent-rule {
+  height: 1px;
+  background: linear-gradient(to right, var(--accent), transparent);
+  opacity: 0.55;
+}
+.accent-pool {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  filter: blur(100px);
+  background: radial-gradient(circle, var(--accent-glow), transparent 68%);
+}
+
+@layer components {
+  /* ------------------------------------------------- the stage marker chip */
+  .stage-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    padding: 0.3rem 0.85rem 0.3rem 0.7rem;
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-paper);
+  }
+  .stage-chip-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 999px;
+    background: var(--accent);
+    box-shadow: 0 0 10px 1px var(--accent-glow);
+  }
+
+  /* --------------------------------------------------- metallic hairlines */
+  .rule-metal {
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.18) 20%, rgba(255, 255, 255, 0.07) 55%, transparent);
+  }
+
+  /* ------------------------------------------------------- the lift on hover */
+  /* One motion for every interactive surface, so the whole site moves alike. */
+  .lift {
+    transition: transform 0.45s var(--ease-out-expo), border-color 0.45s ease, box-shadow 0.5s ease;
+    will-change: transform;
+  }
+  .lift:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.1) inset,
+      0 30px 60px -40px rgba(0, 0, 0, 1),
+      0 0 50px -24px var(--accent-glow, rgba(195, 206, 221, 0.3));
+  }
+
+  /* ------------------------------------------------- the Curator's own card */
+  .card-curator {
+    position: relative;
+    background:
+      radial-gradient(70% 55% at 50% 38%, rgba(200, 55, 42, 0.13), transparent 70%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0) 60%),
+      #030304;
+    border: 1px solid rgba(200, 55, 42, 0.42);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.07) inset,
+      0 0 90px -28px rgba(200, 55, 42, 0.55);
+  }
+  .stamp-recovered {
+    border: 1px solid rgba(200, 55, 42, 0.55);
+    color: #e58a7e;
+    border-radius: 3px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    transform: rotate(-5deg);
+    font-size: 0.56rem;
+    padding: 0.18rem 0.5rem;
+  }
+
+  /* --------------------------------------------------------- evidence slot */
+  /* A recovered item slides its own hairline open before the value appears. */
+  .evidence-item {
+    position: relative;
+    padding-left: 0.95rem;
+  }
+  .evidence-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.15rem;
+    bottom: 0.15rem;
+    width: 2px;
+    border-radius: 2px;
+    background: linear-gradient(to bottom, var(--accent, var(--color-signal)), transparent);
+    opacity: 0.75;
+  }
+
+  /* ------------------------------------------------------------- the ledger */
+  .ticker {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+}
+
+/* The slow bloom under the final reveal: an ember opening and holding. */
+@keyframes bloom {
+  0% { transform: translate(-50%, -50%) scale(0.35); opacity: 0; }
+  40% { opacity: 0.85; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+}
+.bloom {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  border-radius: 999px;
+  pointer-events: none;
+  animation: bloom 3.2s var(--ease-out-expo) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lift:hover { transform: none; }
+  .bloom { animation: none; opacity: 0.5; transform: translate(-50%, -50%); }
+}

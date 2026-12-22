@@ -1,0 +1,14 @@
+node_modules
+dist
+*.tsbuildinfo
+.env
+.env.production
+.env.local
+
+# render scratch
+.recording-frames
+
+# verification scratch
+.verify
+.preview
+.audio

@@ -139,13 +139,20 @@ export async function serve({ port = 4317, env = {} } = {}) {
  * rather than assumed.
  */
 export async function detectRouter(b, baseURL) {
-  const { page, ctx } = await b.page({ baseURL });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => location.pathname !== '/' || location.hash !== '', null, { timeout: 15000 })
-    .catch(() => {});
+  const base = baseURL.replace(/\/$/, '');
+  const { page, ctx } = await b.page();
+  await page.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(
+    () => location.hash !== '' || /\/hunt/.test(location.pathname),
+    null,
+    { timeout: 20000 },
+  ).catch(() => {});
   const hash = page.url().includes('/#/');
   await ctx.close();
-  return { hash, path: (p) => (hash ? `/#${p}` : p) };
+  // Absolute URLs, not Playwright's baseURL resolution: a site served from a
+  // sub-folder (username.github.io/kryptos/) would otherwise have "/#/hunt"
+  // resolve above its own base and land on the host's 404 page.
+  return { hash, base, path: (p) => `${base}${hash ? '/#' : ''}${p}` };
 }
 
 /** A browser with console and page errors collected per page. */

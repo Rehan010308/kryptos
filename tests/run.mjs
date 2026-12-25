@@ -1,8 +1,9 @@
 /**
  * The test runner.
  *
- *   npm run test:e2e          the five-stage playthrough against the built site
- *   npm run test:e2e -- --headed    the same, with a visible browser
+ *   npm run test:e2e                       against the local dist/ build
+ *   npm run test:e2e -- --headed           the same, with a visible browser
+ *   npm run test:e2e -- --url=https://...  against a deployed site
  *
  * It builds nothing: run `npm run build` first, or pass --build.
  */
@@ -33,9 +34,18 @@ for (const spec of SPECS) {
   loaded.push(await import(spec.file));
 }
 
-console.log('\n  Starting the preview server...');
-const site = await serve();
-console.log(`  Serving ${site.url}`);
+// --url= points the specs at an already-running site, including the deployed
+// one, so the same suite can verify production rather than only a local build.
+const against = args.find((x) => x.startsWith('--url='))?.slice('--url='.length);
+let site;
+if (against) {
+  console.log(`\n  Testing the site already running at ${against}`);
+  site = { url: against.replace(/\/$/, ''), stop: async () => {}, log: () => '' };
+} else {
+  console.log('\n  Starting the preview server...');
+  site = await serve();
+  console.log(`  Serving ${site.url}`);
+}
 
 const b = await browser({ headless: !headed });
 

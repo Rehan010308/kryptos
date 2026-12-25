@@ -117,16 +117,14 @@ jobs:
             echo "Open build; nothing to confirm."
           fi
 
-      # Belt and braces: the service-role key must never reach the bundle.
-      - name: Check for leaked secrets in the bundle
-        run: |
-          # Covers both naming schemes: the legacy service_role JWT and the
-          # newer sb_secret_ keys.
-          if grep -rqE 'service_role|SERVICE_ROLE|sb_secret_|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}' dist/assets; then
-            echo "::error::Something that looks like a secret key is in the bundle."
-            exit 1
-          fi
-          echo "No secret key in the bundle."
+      # Belt and braces: no secret key, no privileged JWT and no answer may
+      # reach the bundle. This decodes any JWT it finds and judges it on its
+      # role claim, rather than pattern-matching — a legacy `anon` key is itself
+      # a JWT and is indistinguishable from a service-role one by shape, and
+      # supabase-js contains the literal string "sb_secret_" in its own
+      # key-type detection. A grep flagged both of those as leaks.
+      - name: Check the bundle for secrets and answers
+        run: node tools/check-bundle.mjs dist
 
       - uses: actions/configure-pages@v5
         with:

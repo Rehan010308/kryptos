@@ -17,6 +17,9 @@ const only = args.find((a) => a.startsWith('--spec='))?.slice('--spec='.length);
 
 const SPECS = [
   { name: 'gameplay', file: './gameplay.spec.mjs' },
+  // Only meaningful against a build wired to a real Supabase project, so it is
+  // opt-in: npm run test:competition, or --spec=competition.
+  { name: 'competition', file: './competition.spec.mjs', optIn: true },
 ];
 
 if (wantBuild) {
@@ -30,7 +33,7 @@ if (wantBuild) {
 
 const loaded = [];
 for (const spec of SPECS) {
-  if (only && spec.name !== only) continue;
+  if (only ? spec.name !== only : spec.optIn) continue;
   loaded.push(await import(spec.file));
 }
 

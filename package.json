@@ -16,7 +16,8 @@
     "check:functions": "deno check --no-lock --node-modules-dir=none supabase/functions/game/index.ts supabase/functions/organiser/index.ts",
     "verify:backend": "node tools/verify-backend.mjs",
     "clear:event": "node tools/clear-event-data.mjs",
-    "check:bundle": "node tools/check-bundle.mjs dist"
+    "check:bundle": "node tools/check-bundle.mjs dist",
+    "test:competition": "node tests/run.mjs --spec=competition"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.1",

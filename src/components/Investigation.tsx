@@ -6,7 +6,7 @@
  * None of these components ever show a stage's contents before that stage has
  * been solved: locked evidence is rendered as a sealed slot with no text.
  */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Check, Lock, Radio } from 'lucide-react';
@@ -207,14 +207,19 @@ export function Transmission({
   title?: string;
 }) {
   const reduce = useReducedMotion();
+  // Held in a ref so the effect below does not depend on it: callers pass an
+  // inline arrow, so its identity changes on every render of the page, and this
+  // effect's teardown restores body scroll. See the note in HuntUI's Modal.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     window.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>

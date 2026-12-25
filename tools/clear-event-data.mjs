@@ -151,17 +151,48 @@ if (!PREFIX) {
 if (!KEEP_ACCOUNTS) {
   const roles = await rest('organizer_roles?select=user_id');
   const protectedIds = new Set((Array.isArray(roles.body) ? roles.body : []).map((r) => r.user_id));
-  const authIds = players.map((p) => p.auth_user_id).filter((id) => id && !protectedIds.has(id));
-  let removed = 0;
-  let failed = 0;
-  for (const id of authIds) {
+
+  const deleteAccount = async (id) => {
     const res = await fetch(`${URL_BASE}/auth/v1/admin/users/${id}`, {
       method: 'DELETE',
       headers: { apikey: SECRET, authorization: `Bearer ${SECRET}` },
     });
-    if (res.ok) removed++; else failed++;
+    return res.ok;
+  };
+
+  const authIds = players.map((p) => p.auth_user_id).filter((id) => id && !protectedIds.has(id));
+  let removed = 0;
+  let failed = 0;
+  for (const id of authIds) {
+    if (await deleteAccount(id)) removed++; else failed++;
   }
   console.log(`    auth accounts: ${removed} removed${failed ? `, ${failed} failed` : ''}${protectedIds.size ? `, ${protectedIds.size} organiser account(s) left alone` : ''}`);
+
+  /**
+   * Orphans: accounts that signed up but never registered a team, so they have
+   * no players row and the sweep above never sees them. The conformance suite
+   * leaves these behind whenever a signup succeeds and the registration after
+   * it is refused.
+   *
+   * Only ever the test domain these tools use, and never an organiser — a real
+   * participant who signed up and got no further is left completely alone,
+   * because deleting them would be deleting somebody who is about to play.
+   */
+  const TEST_DOMAIN = '@kryptos.test';
+  const list = await fetch(`${URL_BASE}/auth/v1/admin/users?per_page=200`, {
+    headers: { apikey: SECRET, authorization: `Bearer ${SECRET}` },
+  });
+  const users = (await list.json().catch(() => ({}))).users ?? [];
+  const stillThere = new Set(
+    (Array.isArray((await rest('players?select=auth_user_id')).body) ? (await rest('players?select=auth_user_id')).body : [])
+      .map((p) => p.auth_user_id),
+  );
+  const orphans = users.filter((u) => (u.email ?? '').endsWith(TEST_DOMAIN)
+    && !protectedIds.has(u.id)
+    && !stillThere.has(u.id));
+  let orphansGone = 0;
+  for (const u of orphans) if (await deleteAccount(u.id)) orphansGone++;
+  console.log(`    orphaned ${TEST_DOMAIN} accounts (signed up, never registered): ${orphansGone} removed`);
 }
 
 /* ------------------------------------------------------------------ after */

@@ -78,6 +78,15 @@ export function EvidencePlayer({
   const [plays, setPlays] = useState(0);
   const reduce = useReducedMotion();
 
+  /*
+   * The page passes onTimeUpdate as an inline arrow, so holding it in a ref is
+   * what stops the animation loop below from being cancelled and restarted on
+   * every render of the page — which, with the competition clock ticking, is
+   * once a second.
+   */
+  const onTime = useRef(onTimeUpdate);
+  onTime.current = onTimeUpdate;
+
   /* keep the clock smooth while playing, without a timer when paused */
   useEffect(() => {
     const v = video.current;
@@ -85,20 +94,20 @@ export function EvidencePlayer({
     let raf = 0;
     const tick = () => {
       setT(v.currentTime);
-      onTimeUpdate?.(v.currentTime);
+      onTime.current?.(v.currentTime);
       raf = requestAnimationFrame(tick);
     };
     if (playing) raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, onTimeUpdate]);
+  }, [playing]);
 
   const seek = useCallback((to: number) => {
     const v = video.current;
     if (!v || !isFinite(v.duration)) return;
     v.currentTime = Math.min(v.duration, Math.max(0, to));
     setT(v.currentTime);
-    onTimeUpdate?.(v.currentTime);
-  }, [onTimeUpdate]);
+    onTime.current?.(v.currentTime);
+  }, []);
 
   const step = useCallback((d: number) => {
     const v = video.current;

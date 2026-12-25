@@ -413,13 +413,31 @@ export function PuzzleBlocks({ blocks }: { blocks: PuzzleBlock[] }) {
 export function Modal({ open, onClose, label, children, wide }: { open: boolean; onClose: () => void; label: string; children: ReactNode; wide?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
+
+  /**
+   * `onClose` is passed as an inline arrow function by every caller, so its
+   * identity changes on every render of the page holding the modal. Keeping it
+   * in a ref means the Escape handler always calls the current one WITHOUT the
+   * effect below listing it as a dependency.
+   *
+   * That distinction is the whole bug this once caused: with `onClose` in the
+   * dependencies, anything that re-rendered the page re-ran the effect, and the
+   * effect moves focus — its cleanup returns focus to whatever opened the modal
+   * and its body then focuses the first control inside it. The competition
+   * clock re-renders the tree once a second, so Stage 4's answer field, the one
+   * form in the game that lives inside a modal, had focus pulled off it once a
+   * second and could not be typed into at all.
+   */
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
     opener.current = document.activeElement;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeRef.current();
       if (e.key === 'Tab' && panel.current) {
         const f = panel.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])');
         if (!f.length) return;
@@ -429,13 +447,35 @@ export function Modal({ open, onClose, label, children, wide }: { open: boolean;
       }
     };
     window.addEventListener('keydown', onKey);
-    setTimeout(() => panel.current?.querySelector<HTMLElement>('button, input, a')?.focus(), 50);
+    /*
+     * Move focus into the dialog once it is up — but only if the person has not
+     * already put it somewhere themselves. This fires on a timer, so without
+     * the containment check it races a fast click into a field and steals the
+     * first keystroke, which is how a nine-letter answer could arrive as one.
+     *
+     * A form inside a dialog wants its field focused, not the close button, so
+     * an enabled input wins when there is one.
+     */
+    const focusFirst = setTimeout(() => {
+      const p = panel.current;
+      if (!p || p.contains(document.activeElement)) return;
+      const target = p.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled])')
+        ?? p.querySelector<HTMLElement>('button:not([disabled]), a[href]');
+      target?.focus();
+    }, 50);
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
-      (opener.current as HTMLElement | null)?.focus?.();
+      clearTimeout(focusFirst);
+      // Only hand focus back if it is still inside the modal. If the person has
+      // since clicked something else, moving it is the rude thing to do.
+      if (panel.current?.contains(document.activeElement)) {
+        (opener.current as HTMLElement | null)?.focus?.();
+      }
     };
-  }, [open, onClose]);
+    // Deliberately only `open`: see the note on closeRef above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   return createPortal(
     <AnimatePresence>
       {open && (

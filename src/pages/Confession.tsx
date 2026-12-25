@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -189,13 +189,17 @@ function FinalReveal({ finish, onClose }: { finish: Finish; onClose: () => void 
     const t = [setTimeout(() => setPhase(1), 900), setTimeout(() => setPhase(2), 2600), setTimeout(() => setPhase(3), 2600 + finish.lines.length * 650 + 400)];
     return () => t.forEach(clearTimeout);
   }, [reduce, finish.lines.length]);
+  // Same reason as the overlays: an inline onClose would re-run this on every
+  // render, and this effect holds body scroll for as long as the reveal is up.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [onClose]);
+  }, []);
 
   const word = `${finish.word || 'THE IDEA'}.`;
   return (

@@ -11,6 +11,7 @@ import { music } from '../lib/music';
 import type { TeamState } from '../lib/types';
 import { cx } from '../lib/util';
 import { Sigil, Wordmark } from './Brand';
+import { CompetitionClock } from './Competition';
 
 /**
  * The sound control: one button that mutes the score, and a panel behind it
@@ -138,9 +139,14 @@ const ALL_LINKS = [
 ];
 
 export function Nav() {
-  const { team } = useSession();
-  // Never advertise a door the player cannot open yet.
-  const links = ALL_LINKS.filter((l) => !l.needs || !!team?.unlocked.includes(l.needs));
+  const { team, live, authed } = useSession();
+  // Never advertise a door the player cannot open yet. In the competition,
+  // somebody who has not started yet needs the entry page more than anything
+  // else, so it takes the first slot until they have.
+  const links = [
+    ...(live && (!authed || !team?.competition) ? [{ to: '/join', label: 'Enter', end: true, needs: 0 }] : []),
+    ...ALL_LINKS.filter((l) => !l.needs || !!team?.unlocked.includes(l.needs)),
+  ];
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
   const navigate = useNavigate();
@@ -187,6 +193,7 @@ export function Nav() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <CompetitionClock className="hidden sm:inline-flex" />
           {team && (
             <button
               type="button"
@@ -209,6 +216,10 @@ export function Nav() {
             <Menu size={17} />
           </button>
         </div>
+      </div>
+
+      <div className="flex justify-center pb-2 sm:hidden">
+        <CompetitionClock compact />
       </div>
 
       {/* The header carries a backdrop filter, which would make it the containing
@@ -266,9 +277,9 @@ export function StatusRibbon() {
   if (DEMO && status?.state === 'paused') text = 'Testing mode — the hunt is PAUSED, so submissions are refused. Change it in the organiser panel.';
   else if (DEMO && status?.state === 'ended') text = 'Testing mode — the hunt is set to ENDED. Change it in the organiser panel.';
   else if (DEMO) text = 'Testing mode — no sign-in, no server. Answers are validated in this browser and your progress is saved here.';
-  else if (statusError) text = "Can't reach the hunt server right now. Retrying automatically.";
-  else if (status?.state === 'paused') text = 'The hunt is paused by the organisers. Submissions will reopen shortly.';
-  else if (status?.state === 'ended') text = 'The hunt has ended. The leaderboard is final.';
+  else if (statusError) text = 'We cannot reach the server right now. Retrying automatically.';
+  else if (status?.state === 'paused') text = 'The competition is paused by the organisers. Submissions will reopen shortly.';
+  else if (status?.state === 'ended') text = 'The competition has ended. The leaderboard is final.';
   if (!text) return null;
   return (
     <div
@@ -289,7 +300,7 @@ export function Footer() {
           <Wordmark className="text-[1.6rem]" />
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-ash">{config.caseNumber} · {config.caseName}. {config.licenseLine}</p>
           <p className="mt-6 text-sm text-ash">
-            Questions during the hunt: <a className="link" href={`mailto:${config.contactEmail}`}>{config.contactEmail}</a>
+            Questions during the event: <a className="link" href={`mailto:${config.contactEmail}`}>{config.contactEmail}</a>
           </p>
         </div>
         <div>

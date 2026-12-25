@@ -11,6 +11,7 @@ import type { PuzzleBlock, SubmitResult, TeamState } from '../lib/types';
 import { cx, timecode } from '../lib/util';
 import { Sigil, Spinner } from './Brand';
 import { logValidation, TESTING } from '../lib/testing';
+import { SubmissionsClosed, TimeExpiredScreen } from './Competition';
 
 /* ------------------------------------------------------------ countdown */
 export function Countdown({ target, onDone, compact = false }: { target: string; onDone?: () => void; compact?: boolean }) {
@@ -137,7 +138,8 @@ export function AnswerForm({
   footer?: ReactNode;
   large?: boolean;
 }) {
-  const { token, setTeam, expire, status } = useSession();
+  const { token, setTeam, expire, status, timeExpired, team } = useSession();
+  const expired = timeExpired && team?.competition?.status !== 'completed';
   const [values, setValues] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState<{ lines: string[]; tone: 'wrong' | 'right' | 'neutral' } | null>(null);
@@ -182,7 +184,8 @@ export function AnswerForm({
     }
   };
 
-  const blocked = disabled || !live;
+  const blocked = disabled || !live || expired;
+  if (expired) return <SubmissionsClosed />;
   return (
     <motion.form onSubmit={submit} className="space-y-4" animate={controls} noValidate>
       <div className={cx('grid gap-4', fields.length > 1 && 'sm:grid-cols-2')}>
@@ -307,10 +310,31 @@ export function HintPanel({ stage, className }: { stage: number; className?: str
 }
 
 /* ------------------------------------------------------------ stage gate */
+/**
+ * The door in front of every stage page. In order: is the file open, is the
+ * participant in the competition at all, has their hour run out, and have they
+ * earned this particular stage.
+ */
 export function StageGate({ stage, children }: { stage: number; children: ReactNode }) {
-  const { team, ready, token } = useSession();
+  const { team, ready, token, live, authed, needsStart, needsRegistration, timeExpired } = useSession();
   if (!ready || (TESTING && (!token || !team))) {
     return <div className="flex min-h-[60vh] items-center justify-center"><Spinner label="Opening the file" /></div>;
+  }
+  if (live && (!authed || needsRegistration || needsStart || !team)) {
+    return (
+      <LockedScreen
+        title={authed ? 'Your competition has not started' : 'Sign in to compete'}
+        body={authed
+          ? 'The hour begins when you press Begin, and not before. Open the entry page to start it.'
+          : 'This stage belongs to a competition attempt. Sign in, name your team, and the clock starts when you say so.'}
+        action={<Link to="/join" className="btn btn-primary">Go to the entry page</Link>}
+      />
+    );
+  }
+  // A participant whose hour is over keeps everything they found, but the
+  // stage pages close behind them.
+  if (live && timeExpired && team?.competition?.status !== 'completed') {
+    return <TimeExpiredScreen />;
   }
   if (!token || !team) {
     return (

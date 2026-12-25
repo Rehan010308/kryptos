@@ -9,7 +9,9 @@ import { sound } from '../lib/sound';
 import type { Finish, StageContent } from '../lib/types';
 import { clockTime, ordinal } from '../lib/util';
 import { Sigil, Spinner, Wordmark } from '../components/Brand';
-import { AnswerForm, CuratorReply, HintPanel, StageGate, StageTracker } from '../components/HuntUI';
+import { humanDuration } from '../components/Competition';
+import { AnswerForm, CuratorReply, StageGate, StageTracker } from '../components/HuntUI';
+import { HintBox } from '../components/Hints';
 import { EvidenceBoard, Objective } from '../components/Investigation';
 import { Page } from '../components/Layout';
 
@@ -110,21 +112,25 @@ function ConfessionInner() {
                   <div className="panel p-6 md:p-8">
                     {finish ? (
                       <div>
-                        <p className="text-lg font-semibold">You already brought the idea home.</p>
-                        <p className="mt-2 text-ash">Finished {ordinal(finish.rank ?? 0)} at {clockTime(finish.at)}.</p>
+                        <p className="text-lg font-semibold">You have already brought the idea home.</p>
+                        <p className="mt-2 text-ash">
+                          {finish.rank
+                            ? `Finished ${ordinal(finish.rank)} at ${clockTime(finish.at)}.`
+                            : `Finished at ${clockTime(finish.at)}. Your position is still being confirmed.`}
+                        </p>
                         <button type="button" className="btn btn-primary mt-6" onClick={() => setPlayReveal(true)}><RotateCcw size={16} /> Replay the ending</button>
                       </div>
                     ) : outOfTries ? (
                       <CuratorReply lines={['You have used all five attempts. The idea stays with me.', 'Watch the leaderboard. Someone else may still bring it home.']} tone="wrong" />
                     ) : (
                       <>
-                        <h2 className="text-xl font-bold">Bring me the word, and the moment.</h2>
+                        <h2 className="text-xl font-bold">Bring me the word, and the moment it existed.</h2>
                         <p className="mt-2 text-sm text-ash">
                           Both are checked together.{' '}
                           <span className="text-paper">
                             {team?.unlimitedTries ? 'Testing mode: attempts are not limited.' : `${team?.finalTriesLeft ?? 5} of 5 attempts left.`}
                           </span>{' '}
-                          A timestamp the Curator can't read doesn't cost an attempt.
+                          A timestamp the Curator cannot read does not cost an attempt.
                         </p>
                         <div className="mt-6">
                           <AnswerForm
@@ -132,7 +138,7 @@ function ConfessionInner() {
                             large
                             fields={[
                               { name: 'answer', label: 'Hidden word', placeholder: 'WORD' },
-                              { name: 'time', label: 'Timestamp', placeholder: 'm:ss', inputMode: 'text', hint: 'Like 0:42, 00:42 or 42 seconds' },
+                              { name: 'time', label: 'Timestamp', placeholder: 'm:ss', inputMode: 'text', hint: 'Written as 0:42, 00:42 or 42 seconds.' },
                             ]}
                             submitLabel="Submit final answer"
                             footer={
@@ -152,7 +158,7 @@ function ConfessionInner() {
                   <div className="space-y-6">
                     <Objective team={team} stage={5} />
                     <EvidenceBoard team={team} />
-                    {!finish && !outOfTries && <HintPanel stage={5} />}
+                    {!finish && !outOfTries && <HintBox stage={5} />}
                   </div>
                 </motion.div>
               )}
@@ -169,6 +175,13 @@ function ConfessionInner() {
 /* --------------------------------------------------------------- reveal */
 function FinalReveal({ finish, onClose }: { finish: Finish; onClose: () => void }) {
   const reduce = useReducedMotion();
+  const { team } = useSession();
+  // How much of the hour was left when the answer landed. Both ends of the sum
+  // are server timestamps, so this is the real figure rather than a local one.
+  const baseDeadline = team?.competition?.baseDeadlineAt;
+  const spare = baseDeadline && finish.withinLimit !== false
+    ? Math.max(0, Math.round((Date.parse(baseDeadline) - Date.parse(finish.at)) / 1000))
+    : finish.withinLimit === false ? 0 : null;
   const [phase, setPhase] = useState(reduce ? 3 : 0);
   useEffect(() => {
     sound.play('reveal');
@@ -288,10 +301,29 @@ function FinalReveal({ finish, onClose }: { finish: Finish; onClose: () => void 
               <dd className="mt-1 text-lg font-bold">{finish.rank ? ordinal(finish.rank) : 'Confirming'}</dd>
             </div>
             <div className="bg-black p-5">
-              <dt className="eyebrow">Completion time</dt>
+              <dt className="eyebrow">Completed at</dt>
               <dd className="mt-1 font-mono text-lg tabular-nums">{clockTime(finish.at)}</dd>
               <dd className="font-mono text-[0.68rem] text-ash">{new Date(finish.at).toLocaleDateString()} (server time)</dd>
             </div>
+            {finish.totalSeconds != null && (
+              <>
+                <div className="bg-black p-5">
+                  <dt className="eyebrow">Total time</dt>
+                  <dd className="mt-1 font-mono text-lg tabular-nums">{humanDuration(finish.totalSeconds)}</dd>
+                  <dd className="font-mono text-[0.68rem] text-ash">
+                    {finish.withinLimit === false ? 'after the time limit' : 'inside the hour'}
+                  </dd>
+                </div>
+                <div className="bg-black p-5">
+                  <dt className="eyebrow">Time to spare</dt>
+                  <dd className="mt-1 font-mono text-lg tabular-nums">{spare != null ? humanDuration(spare) : '—'}</dd>
+                </div>
+                <div className="bg-black p-5">
+                  <dt className="eyebrow">Hints used</dt>
+                  <dd className="mt-1 font-mono text-lg tabular-nums">{finish.hintsUsed ?? 0}</dd>
+                </div>
+              </>
+            )}
           </dl>
           <p className="mt-10 font-display text-[1.35rem] leading-relaxed text-paper/75 md:text-[1.6rem]">“Now go and be insufferable about it.”</p>
           <p className="mt-2 text-[0.72rem] uppercase tracking-[0.22em] text-ash-dim">The Curator</p>

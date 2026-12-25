@@ -10,7 +10,8 @@ import { logValidation } from '../lib/testing';
 import type { CuratorCard, StageContent } from '../lib/types';
 import { cx } from '../lib/util';
 import { Sigil, SplitText } from '../components/Brand';
-import { AnswerForm, HintPanel, Modal, StageTracker, SuccessPanel } from '../components/HuntUI';
+import { AnswerForm, Modal, StageTracker, SuccessPanel } from '../components/HuntUI';
+import { HintBox } from '../components/Hints';
 import { CaseHeader, EvidenceBoard } from '../components/Investigation';
 import { Page } from '../components/Layout';
 
@@ -149,25 +150,37 @@ export default function Speakers() {
     return () => { alive = false; };
   }, [token, onStage4]);
 
-  const recordClick = useCallback(async (id: string) => {
+  /**
+   * Judges the four cards most recently opened.
+   *
+   * Against the real backend there is no hash to check: the four ids are posted
+   * and the server answers yes or no, so the order never exists in the browser.
+   * The no-backend testing build has no server to ask, so it compares a salted
+   * hash instead — the same comparison, just performed locally.
+   */
+  const evaluate = useCallback(async () => {
     if (!stage4 || card || !token) return;
-    clicks.current = [...clicks.current, id].slice(-stage4.pathLength);
-    setPulse(clicks.current.length);
-    if (clicks.current.length < stage4.pathLength) return;
     const attempt = clicks.current.slice();
-    const hash = await sha256Hex(stage4.pathSalt + '|' + attempt.join('|'));
-    if (hash !== stage4.pathHash) {
-      logValidation({ stage: 'path', answer: attempt.map((p) => p.replace('speaker-', '')).join(' → '), verdict: 'wrong', message: 'Not the order the Curator clicked. Nothing revealed.' });
-      // one line, and it says nothing about which card or which position
-      setMiss(MISSES[missCount.current % MISSES.length]);
-      missCount.current += 1;
-      sound.play('wrong');
-      return;
+    if (attempt.length < stage4.pathLength) return;
+
+    const describe = () => attempt.map((p) => p.replace('speaker-', '')).join(' → ');
+
+    if (stage4.pathHash && stage4.pathSalt) {
+      const hash = await sha256Hex(stage4.pathSalt + '|' + attempt.join('|'));
+      if (hash !== stage4.pathHash) {
+        logValidation({ stage: 'path', answer: describe(), verdict: 'wrong', message: 'Not the order the Curator clicked. Nothing revealed.' });
+        // one line, and it says nothing about which card or which position
+        setMiss(MISSES[missCount.current % MISSES.length]);
+        missCount.current += 1;
+        sound.play('wrong');
+        return;
+      }
     }
+
     const rv = await api.revealCurator(token, attempt);
     logValidation({
       stage: 'path',
-      answer: attempt.map((p) => p.replace('speaker-', '')).join(' → '),
+      answer: describe(),
       verdict: rv.ok ? 'correct' : 'rejected',
       message: rv.ok ? 'Sequence accepted. The hidden card is revealed.' : rv.message,
     });
@@ -176,13 +189,33 @@ export default function Speakers() {
       sound.play('unlock');
       setRevealing(true);
       setTimeout(() => { setCard(rv.card); setRevealing(false); }, reduce ? 0 : 1500);
+      return;
+    }
+    if (rv.error === 'WRONG_PATH') {
+      setMiss(MISSES[missCount.current % MISSES.length]);
+      missCount.current += 1;
+      sound.play('wrong');
     }
   }, [stage4, card, token, reduce]);
+
+  const recordClick = useCallback((id: string) => {
+    if (card) return;
+    // The click is counted even if the stage's content has not arrived yet, so
+    // somebody who starts clicking the instant the grid paints is not quietly
+    // one card short. The effect below judges the sequence once it can.
+    clicks.current = [...clicks.current, id].slice(-(stage4?.pathLength ?? 4));
+    setPulse(clicks.current.length);
+    void evaluate();
+  }, [card, stage4, evaluate]);
+
+  // Covers the case where the four cards were opened before the stage's content
+  // had loaded: the moment it arrives, the recorded sequence is judged.
+  useEffect(() => { void evaluate(); }, [evaluate]);
 
   const openSpeaker = (s: Speaker) => {
     setMiss(null);
     setOpen(s);
-    void recordClick(s.id);
+    recordClick(s.id);
   };
 
   return (
@@ -229,7 +262,7 @@ export default function Speakers() {
                 </>
               )}
             </div>
-            <HintPanel stage={4} />
+            <HintBox stage={4} />
           </div>
         )}
 

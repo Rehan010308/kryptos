@@ -7,7 +7,8 @@ import { asset, config, STAGE_BRIEFS, STAGE_TITLES } from '../config';
 import { useSession } from '../lib/session';
 import type { StageContent } from '../lib/types';
 import { Spinner } from '../components/Brand';
-import { AnswerForm, CuratorReply, HintPanel, StageGate, StageTracker, SuccessPanel } from '../components/HuntUI';
+import { AnswerForm, CuratorReply, StageGate, StageTracker, SuccessPanel } from '../components/HuntUI';
+import { HintBox } from '../components/Hints';
 import { CaseHeader, EvidenceBoard, Objective } from '../components/Investigation';
 
 import { Page } from '../components/Layout';
@@ -51,8 +52,8 @@ function RecordingInner() {
   const local = parseVideo(url).kind === 'file';
   const src = local && !/^https?:/i.test(url) ? asset(url) : url;
   const intro = (content as { intro?: string[] } | null)?.intro ?? [
-    'The recovered recording was taken from the Curator’s laptop. Nothing on that screen was accidental.',
-    'Watch carefully. The recording contains more than one piece of evidence.',
+    'The recovered recording was taken from the Curator’s laptop. Nothing on that screen was an accident.',
+    'Watch it carefully. There is more than one piece of evidence in it.',
   ];
 
   // The checkpoint opens itself once the player has watched past the point
@@ -128,8 +129,8 @@ function RecordingInner() {
             </div>
             <h2 id="checkpoint-title" className="mt-3 font-display text-[1.9rem] leading-tight tracking-[0.015em] md:text-[2.6rem]">{STAGE_TITLES[3]}</h2>
             <p className="mt-3 max-w-2xl text-ash">
-              Every catalogue record the Curator opened on that screen had been got at. Read what those fields actually say,
-              put the words back the way they were meant to run, and tell the Curator what they were spelling out.
+              Every catalogue record the Curator opened on that screen had been tampered with. Read what those fields
+              actually say, put the words back the way they were meant to run, and tell the Curator what they spell out.
             </p>
             <p className="mt-2 max-w-2xl text-sm text-ash-dim">
               Capitals, spaces and punctuation never matter in your answer.
@@ -169,7 +170,7 @@ function RecordingInner() {
         <div className="space-y-6">
           <Objective team={team} stage={solved ? 4 : 3} />
           <EvidenceBoard team={team} />
-          {!solved && <HintPanel stage={3} />}
+          {!solved && <HintBox stage={3} />}
         </div>
       </div>
 

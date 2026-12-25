@@ -9,7 +9,12 @@
     "build:demo": "tsc -b && vite build --mode demo",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "test:backend": "node backend/test/run-tests.mjs"
+    "test:backend": "node backend/test/run-tests.mjs",
+    "test:e2e": "node tests/run.mjs",
+    "test:logic": "node tests/logic.test.mjs",
+    "test:load": "node tools/load-test.mjs",
+    "check:functions": "deno check --no-lock --node-modules-dir=none supabase/functions/game/index.ts supabase/functions/organiser/index.ts",
+    "verify:backend": "node tools/verify-backend.mjs"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "^5.3.1",
@@ -19,6 +24,7 @@
     "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@react-three/fiber": "^9.8.2",
+    "@supabase/supabase-js": "^2.121.0",
     "framer-motion": "^15.0.3",
     "lucide-react": "^1.93.0",
     "react": "^19.3.1",

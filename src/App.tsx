@@ -13,6 +13,7 @@ import { StageRail } from './components/Investigation';
 import { TestPanel } from './components/TestPanel';
 import Hunt from './pages/Hunt';
 
+const Join = lazy(() => import('./pages/Join'));
 const Recording = lazy(() => import('./pages/Recording'));
 const Note = lazy(() => import('./pages/Note'));
 const Speakers = lazy(() => import('./pages/Speakers'));
@@ -58,6 +59,7 @@ function AnimatedRoutes() {
         <Suspense fallback={<div className="flex min-h-[80vh] items-center justify-center"><Spinner label="Opening" /></div>}>
           <Routes location={location} key={location.pathname}>
             <Route path="/" element={<Navigate to="/hunt" replace />} />
+            <Route path="/join" element={<Join />} />
             <Route path="/hunt" element={<Hunt />} />
             <Route path="/hunt/recording" element={<Recording />} />
             <Route path="/hunt/note/:n" element={<Note />} />

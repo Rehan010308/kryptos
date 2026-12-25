@@ -57,24 +57,24 @@ const NEEDS: Record<number, number> = { 1: 0, 3: 1, 4: 3, 5: 4 };
 
 const SUCCESS: Record<number, string[]> = {
   1: [
-    'Eighteen minutes, and an IDEA carried across in the dark. Keep the number — a bridge collects its toll twice and you have paid it once.',
+    'Eighteen minutes, and an IDEA carried across in the dark. Keep the number — a bridge collects its toll twice, and you have paid it once.',
     'I have been running eighteen minutes behind for as long as anyone has known me. It is in everything I touch: the running order, the archive, the way I put a word down on paper. Nothing I write ever arrives when it should.',
-    'The night the closing talk went missing I sat at your own event laptop and let it record me. Watch the hand, not the screen.',
+    'The night the closing talk went missing, I sat at your own event laptop and let it record me. Watch the hand, not the screen.',
   ],
   3: [
     'Six words, scattered through four records, in an order I chose precisely because it was not the order they go in. Most people find one, decide it is a typing error, and let the video run on.',
     'So do what the sentence tells you. It is an instruction, not a boast.',
-    'They have kept the archive shut since that night. It will open for you now — and when it does, I opened four cards and closed each one behind me. You watched me do it. Do it again.',
+    'They have kept the archive shut since that night. It will open for you now — and when it does, remember that I opened four cards and closed each one behind me. You watched me do it. Do it again.',
   ],
   4: [
-    'There it is. The thing every one of them stands on and not one of them takes home.',
-    'Count the name you just gave me. Its length matters more than the word does now.',
-    'One door is left and it has always been mine. Read the confession, then bring me the word I hid and the moment it existed.',
+    'There it is. The thing every one of them stands on, and not one of them takes home.',
+    'Count the name you have just given me. Its length matters more now than the word does.',
+    'One door is left, and it has always been mine. Read the confession, then bring me the word I hid and the moment it existed.',
   ],
   5: [
     'The idea was never stolen.',
     'You carried it across a bridge, found it on a screen I left running, read six words I had quietly broken apart, and stood with it in the circle.',
-    "An idea that is passed from hand to hand does not disappear.",
+    'An idea that is passed from hand to hand does not disappear.',
     'It comes back as an echo.',
     "You didn't find the idea.",
     'You spread it.',
@@ -90,21 +90,21 @@ const SUCCESS: Record<number, string[]> = {
 const NEAR: Record<number, { exact?: string; pattern?: string; hash?: string; reply: string }[]> = {
   1: [
     { exact: 'LANTERN18', reply: 'The lantern is only the light. Look at who is holding it.' },
-    { exact: 'IDEA19', reply: 'They get across, and the doors shut in their faces. There is a faster hand than that.' },
+    { exact: 'IDEA19', reply: 'They get across, and the doors shut in their faces. There is a faster way than that.' },
     { exact: 'LANTERN19', reply: 'Late, and looking at the wrong thing. Start again at the near bank.' },
     { exact: 'IDEA', reply: 'You know what they carry. Now tell me what it cost them.' },
     { exact: '18', reply: 'Right on time. But what are they carrying?' },
     { pattern: '17', reply: 'Not even the fastest of them beats arithmetic. Count your trips again, including the ones that go back.' },
   ],
   3: [
-    { hash: '8c8fd38e04b0c1571fa2bec7fbe46316d621b6150b4b58b7b07c0769c73c23f1', reply: "You have copied the screen out. That is not the same as reading it. Every letter in those six is still running late." },
-    { hash: '6d25ec5d92cd90d9e726cd76479ac2c1d14c5744bdbb9829b5bbd1d90ca621d6', reply: "All six, and every letter right. But you have trusted me to put them in order, and the order was the other half of the lie." },
-    { hash: '640756b3af703ea7b8f23910a2fa3332f0c5b7da77d304e89b679b3132fc0c7d', reply: "One place short, and the whole sentence lies to you. How late did I say I was?" },
-    { hash: 'd1fdbe4aa021a2804381429d7063a15f1f39f41ad3249ab4033906005b6f15b4', reply: "One place too far. You have overpaid me." },
-    { hash: 'd4c6e2922f1ec96a07c6e9ea88a8a71ddf4cf67c6b65d33f35eb797a5598e781', reply: "Thirteen is the number people reach for when they have not been told one. You were told one, on a bridge." },
-    { hash: '42b621172979d70f5132dd19f5c444921b05fa6124c5e2d312a9cb661933ddfb', reply: "Four of the six, and in the right order. The two you have dropped are the two that turn it from a description into an instruction." },
-    { hash: '22bf2cdc0e5e1b0dd63aa83ef19a1e154b07984451cf98dda76167cb6affa071', reply: "That is the beginning of it, and the beginning is the part I did not have to hide. Keep going." },
-    { hash: '46f30bc1fec7f192ab09b6a39760c6bb7b9543f69f7b0e89316fafc4580cd5e6', reply: "Almost all of it. One of the six is still sitting there as I left it." },
+    { hash: '8c8fd38e04b0c1571fa2bec7fbe46316d621b6150b4b58b7b07c0769c73c23f1', reply: 'You have copied the screen out. That is not the same as reading it. Every letter in those six is still running late.' },
+    { hash: '6d25ec5d92cd90d9e726cd76479ac2c1d14c5744bdbb9829b5bbd1d90ca621d6', reply: 'All six, and every letter right. But you have trusted me to put them in order, and the order was the other half of the lie.' },
+    { hash: '640756b3af703ea7b8f23910a2fa3332f0c5b7da77d304e89b679b3132fc0c7d', reply: 'One place short, and the whole sentence lies to you. How late did I say I was?' },
+    { hash: 'd1fdbe4aa021a2804381429d7063a15f1f39f41ad3249ab4033906005b6f15b4', reply: 'One place too far. You have overpaid me.' },
+    { hash: 'd4c6e2922f1ec96a07c6e9ea88a8a71ddf4cf67c6b65d33f35eb797a5598e781', reply: 'Thirteen is the number people reach for when they have not been told one. You were told one, on a bridge.' },
+    { hash: '42b621172979d70f5132dd19f5c444921b05fa6124c5e2d312a9cb661933ddfb', reply: 'Four of the six, and in the right order. The two you have dropped are the two that turn it from a description into an instruction.' },
+    { hash: '22bf2cdc0e5e1b0dd63aa83ef19a1e154b07984451cf98dda76167cb6affa071', reply: 'That is the beginning of it, and the beginning is the part I did not have to hide. Keep going.' },
+    { hash: '46f30bc1fec7f192ab09b6a39760c6bb7b9543f69f7b0e89316fafc4580cd5e6', reply: 'Five of the six. The word you have dropped is the one the whole sentence was built to arrive at.' },
   ],
   4: [
     { exact: 'CARPET', reply: 'Closer than you think. What colour, and what shape?' },
@@ -116,7 +116,7 @@ const NEAR: Record<number, { exact?: string; pattern?: string; hash?: string; re
     { exact: 'REDDOT', reply: 'A dot is something you miss. I am large enough to stand inside.' },
   ],
   5: [
-    { exact: 'SPARK', reply: 'A spark goes out. The thing I hid comes back. And you have not given me a moment.' },
+    { exact: 'SPARK', reply: 'A spark goes out. The thing I hid comes back — and you have not given me a moment.' },
     { exact: 'LANTERN', reply: 'That is only the toll. The minute matters too.' },
     { exact: 'BRIDGE', reply: 'Right second, wrong minute. Who crossed fastest, and alone?' },
   ],
@@ -166,7 +166,7 @@ const PUZZLES: Json = {
     caption: 'I do not write in English. I write in a language only the bridge understands.',
     prompt: 'What was the Curator really saying?',
     intro: [
-      'Two minutes and six seconds, recovered from the Curator’s laptop at 23:41, the night the closing talk disappeared from the servers.',
+      'Two minutes and six seconds, recovered from the Curator’s laptop at 23:41 — the night the closing talk disappeared from the servers.',
       'Watch the hand: which pages it opens, which four cards it chooses, and the order it chooses them in. Then watch what is filed inside each card it opens, because every one of those records had been got at before this was recorded.',
       'A note is stuck to the bezel for the whole two minutes. It is the only thing in the recording the Curator wrote for themselves rather than for you.',
       'Watch it once at full speed. Then go back and stop it where you need to.',
@@ -209,7 +209,7 @@ const HINTS = [
   { id: 'h1-1', stage: 1, level: 1, minutes: 20, text: 'Slow walkers waste the least time when they waste it together.' },
   { id: 'h1-2', stage: 1, level: 2, minutes: 35, text: 'Somebody has to carry the lantern back, and it should always be somebody cheap.' },
   { id: 'h1-3', stage: 1, level: 3, minutes: 50, text: 'Ira and Dev go over first. Then ask yourself who walks the lantern back, and why it is not Ira every time.' },
-  { id: 'h3-1', stage: 3, level: 1, minutes: 20, text: 'Pause the recording on each of the four cards it opens. Every one has a catalogue record under the talk, and the four fields in it should all look like the same kind of thing.' },
+  { id: 'h3-1', stage: 3, level: 1, minutes: 20, text: 'Pause the recording on each of the four cards it opens. Every one has a catalogue record under the talk, and the four fields in it should all look like the same kind of thing as each other.' },
   { id: 'h3-2', stage: 3, level: 2, minutes: 35, text: 'Six of those field values are not what that field is for. They are spread across the four records and no two cards carry them in the same fields, so read every field on every card the Curator opened.' },
   { id: 'h3-3', stage: 3, level: 3, minutes: 50, text: 'Each of the six is a word running late, by exactly as many places as the bridge cost you. Walk every letter back that far, then put the six in an order the recording never showed you — the order a person would say them in.' },
   { id: 'h4-1', stage: 4, level: 1, minutes: 20, text: 'I do not click at random. I never have.' },
@@ -399,12 +399,12 @@ export async function handle(req: Json): Promise<Json> {
     }
     case 'me': {
       const t = team(s, req.token);
-      if (!t) return fail('AUTH', 'Your session has expired. Log in again with your Team ID and PIN.');
+      if (!t) return fail('AUTH', 'Your session has expired. Reload the page to open a new one.');
       return ok({ state: teamState(s, t), status: status(s) });
     }
     case 'stage': {
       const t = team(s, req.token);
-      if (!t) return fail('AUTH', 'Your session has expired. Log in again with your Team ID and PIN.');
+      if (!t) return fail('AUTH', 'Your session has expired. Reload the page to open a new one.');
       const st = status(s);
       const stage = Number(req.stage);
       if (st.state === 'scheduled') return fail('NOT_LIVE', 'Not yet. The trail opens at launch.', { launchAt: st.launchAt });
@@ -435,7 +435,7 @@ export async function handle(req: Json): Promise<Json> {
     }
     case 'submit': {
       const t = team(s, req.token);
-      if (!t) return fail('AUTH', 'Your session has expired. Log in again with your Team ID and PIN.');
+      if (!t) return fail('AUTH', 'Your session has expired. Reload the page to open a new one.');
       const st = status(s);
       if (st.state === 'scheduled') return fail('NOT_LIVE', 'Not yet. The trail opens at launch.');
       if (st.state === 'paused') return fail('PAUSED', 'The Curator has paused the hunt. Hold on to your answers.');

@@ -1,9 +1,26 @@
 name: Deploy to GitHub Pages
 
 # GitHub Pages serves static files and nothing else: no rewrites, no fallback.
-# So the deployed build is the `demo` one, which uses hash routes (/#/speakers)
-# and a relative base, and therefore survives a refresh on any page. That build
-# also has no backend, so the whole hunt plays in the browser with no sign-in.
+# So the deployed build uses hash routes (/#/speakers) and a relative base,
+# which survives a refresh on any page.
+#
+# WHICH VERSION GETS DEPLOYED depends on two repository secrets:
+#
+#   Both SUPABASE_URL and SUPABASE_ANON_KEY set
+#     -> the real competition. Accounts, the server-held one-hour clock, the
+#        three-hint allowance, the organiser control room, the leaderboard.
+#
+#   Either one missing
+#     -> the open version. No accounts, no server, no clock; the whole hunt
+#        plays in the browser. This is what deploys until you add the secrets,
+#        so the public URL keeps working throughout the setup.
+#
+# Set them at: Settings -> Secrets and variables -> Actions -> New repository
+# secret. Neither is sensitive (see .env.example), but keeping them as secrets
+# means the published build can be switched without touching the code.
+#
+# The SERVICE ROLE key is never used here and must never be added as a secret
+# used by this workflow: it would end up inside the JavaScript bundle.
 
 on:
   push:
@@ -40,8 +57,74 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      - name: Build (hash routes, relative base)
-        run: npm run build:demo
+      # Pure, fast, and needs no browser or database: the answers, the cipher
+      # chain, the ranking rules, the hint ceiling and the RLS shape.
+      - name: Puzzle and ranking logic
+        run: npm run test:logic
+
+      # The Edge Functions are Deno, so tsc does not see them. This checks them
+      # against the real supabase-js types, which is what catches a response
+      # shape drifting away from what the website expects.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type check the Edge Functions
+        run: npm run check:functions
+
+      # .env.production.local is the highest-priority env file Vite reads, so
+      # this is deterministic regardless of what is in the other .env files.
+      - name: Write the production environment
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          {
+            echo "VITE_ROUTER=hash"
+            echo "VITE_BASE=./"
+            echo "VITE_API_URL="
+            echo "VITE_SUPABASE_URL=${SUPABASE_URL}"
+            echo "VITE_SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}"
+          } > .env.production.local
+          if [ -n "${SUPABASE_URL}" ] && [ -n "${SUPABASE_ANON_KEY}" ]; then
+            echo "Building the COMPETITION version (Supabase backend configured)."
+          else
+            echo "Building the OPEN version (no Supabase secrets set)."
+          fi
+
+      - name: Build
+        run: npm run build
+
+      # A build that was meant to be the competition but silently fell back to
+      # the in-browser backend would be the worst possible failure on event day,
+      # so fail the deploy instead.
+      - name: Confirm the build matches the secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "${SUPABASE_URL}" ] && [ -n "${SUPABASE_ANON_KEY}" ]; then
+            if ls dist/assets | grep -qi 'mockApi'; then
+              echo "::error::The competition build still contains the in-browser backend."
+              exit 1
+            fi
+            if ! grep -rq "functions/v1" dist/assets; then
+              echo "::error::The competition build does not call the Edge Functions."
+              exit 1
+            fi
+            echo "Competition build confirmed."
+          else
+            echo "Open build; nothing to confirm."
+          fi
+
+      # Belt and braces: the service-role key must never reach the bundle.
+      - name: Check for leaked secrets in the bundle
+        run: |
+          if grep -rqE 'service_role|SERVICE_ROLE|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}' dist/assets; then
+            echo "::error::Something that looks like a service key or JWT is in the bundle."
+            exit 1
+          fi
+          echo "No service key in the bundle."
 
       - uses: actions/configure-pages@v5
         with:

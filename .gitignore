@@ -1,9 +1,14 @@
 node_modules
 dist
 *.tsbuildinfo
+
+# Environment. Everything in a VITE_ variable is public by design, but these
+# files are per-machine and per-deployment, so they stay out of the repository.
 .env
-.env.production
 .env.local
+.env.production
+.env.production.local
+.env.*.local
 
 # render scratch
 .recording-frames
@@ -12,3 +17,7 @@ dist
 .verify
 .preview
 .audio
+
+# Supabase CLI working files
+supabase/.temp
+supabase/.branches

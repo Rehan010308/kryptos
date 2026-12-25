@@ -15,8 +15,26 @@ import {
 import { cx, timecode } from '../lib/util';
 import { music } from '../lib/music';
 import { Sigil, Spinner } from './Brand';
+import { ForensicWatermark } from './Watermark';
 
 export const FRAME = 1 / 30;
+
+/**
+ * A note on what the protections below can and cannot do.
+ *
+ * They remove the easy paths: no download button, no native context menu, no
+ * picture-in-picture, no file path printed anywhere in the interface, and — when
+ * the recording is served from a private Storage bucket — a URL that expires in
+ * two hours and is only ever handed to a participant who has crossed the bridge.
+ *
+ * They do not, and cannot, stop a screen recorder or a phone pointed at the
+ * monitor. The browser has no mechanism for that. What covers the gap is the
+ * design of the puzzle: the recording alone is not enough to finish, because
+ * the shift it uses comes off the bridge, the order it needs comes off the
+ * cursor, and the final moment has to be worked out from three numbers
+ * collected in three different stages. And every frame carries the watermark of
+ * whoever it was played for.
+ */
 
 type Source = { kind: 'youtube'; id: string } | { kind: 'drive'; id: string } | { kind: 'file'; url: string } | { kind: 'none' };
 
@@ -155,7 +173,7 @@ export function EvidencePlayer({
       <div className="panel flex aspect-video flex-col items-center justify-center gap-4 p-6 text-center">
         <Sigil className="h-12 w-12 opacity-80" />
         <p className="max-w-md font-mono text-sm text-ash">
-          The recording could not be loaded from <span className="text-paper">{src}</span>. Check that the file is in place, then reload.
+          The recording could not be recovered. Reload the page, and tell the organisers if it happens again.
         </p>
       </div>
     );
@@ -176,7 +194,13 @@ export function EvidencePlayer({
             className="absolute inset-0 h-full w-full"
             playsInline
             preload="metadata"
-            controlsList="nodownload"
+            controlsList="nodownload noplaybackrate noremoteplayback"
+            disablePictureInPicture
+            disableRemotePlayback
+            // Right-clicking a <video> offers "Save video as" in most browsers.
+            // The custom controls below cover everything the native menu does
+            // that a player actually needs, so nothing is lost by refusing it.
+            onContextMenu={(e) => e.preventDefault()}
             onLoadedMetadata={(e) => {
               setDuration(e.currentTarget.duration);
               setReady(true);
@@ -216,6 +240,7 @@ export function EvidencePlayer({
               </motion.span>
             </button>
           )}
+          <ForensicWatermark />
           <div className="scanlines pointer-events-none absolute inset-0 opacity-60" aria-hidden />
         </div>
       </div>

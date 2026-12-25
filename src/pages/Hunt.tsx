@@ -8,10 +8,12 @@ import { currentStage, stageDone, useSession } from '../lib/session';
 import type { StageContent } from '../lib/types';
 import { cx, dateTime } from '../lib/util';
 import { DecodeText, RecIndicator, Relic, Spinner, Horizon, Wordmark } from '../components/Brand';
-import { AnswerForm, Countdown, CuratorReply, HintPanel, PuzzleBlocks, StageTracker, SuccessPanel } from '../components/HuntUI';
+import { AnswerForm, Countdown, CuratorReply, PuzzleBlocks, StageTracker, SuccessPanel } from '../components/HuntUI';
+import { HintBox } from '../components/Hints';
 import { BridgeScene } from '../components/BridgeScene';
 import { EvidenceBoard, Objective } from '../components/Investigation';
 import { Page } from '../components/Layout';
+import { CompetitionClockLarge, ResultSummary } from '../components/Competition';
 
 export default function Hunt() {
   const loc = useLocation();
@@ -36,7 +38,7 @@ export default function Hunt() {
 
 /* ------------------------------------------------------------------ hero */
 function Hero() {
-  const { status, team, refresh } = useSession();
+  const { status, team, refresh, live } = useSession();
   const navigate = useNavigate();
   const reduce = useReducedMotion();
   const launchAt = status?.launchAt ?? new Date(config.launchAt).toISOString();
@@ -127,12 +129,17 @@ function Hero() {
                 type="button"
                 className="btn btn-primary"
                 onClick={() => {
+                  // In the competition, nothing happens until the hour has been
+                  // started, so send them to the entry page rather than a stage.
+                  if (live && !team?.competition) { navigate('/join'); return; }
                   const c = team ? currentStage(team) : 1;
                   if (c <= 1) document.getElementById('bridge')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                   else navigate(STAGE_ROUTES[Math.min(c, 5)]);
                 }}
               >
-                {team?.finish ? 'See your result' : solved ? 'Continue the investigation' : 'Begin the investigation'} <ArrowRight size={16} />
+                {live && !team?.competition
+                  ? 'Enter the competition'
+                  : team?.finish ? 'See your result' : solved ? 'Continue the investigation' : 'Begin the investigation'} <ArrowRight size={16} />
               </button>
               <button type="button" className="btn btn-ghost backdrop-blur" onClick={() => document.getElementById('trail')?.scrollIntoView({ behavior: 'smooth' })}>
                 The five stages
@@ -142,7 +149,11 @@ function Hero() {
             {state === 'live' && (
               <div className="inline-flex items-center gap-2.5 text-[0.82rem] text-ash">
                 <span className="rec-dot" />
-                <span>{solved ? `${solved} of 4 keys recovered` : 'The trail is open. Start at the bridge.'}</span>
+                <span>
+                  {live && !team?.competition
+                    ? 'Sign in, name your team, and start the clock when you are ready.'
+                    : solved ? `${solved} of 4 keys recovered` : 'The trail is open. Start at the bridge.'}
+                </span>
               </div>
             )}
             {state === 'paused' && <p className="text-[0.95rem] text-ash">The hunt is paused. Hold on to your answers.</p>}
@@ -189,7 +200,7 @@ function CaseFile() {
               {[
                 ['Reported', 'The night before the event'],
                 ['Missing', <>The <Redacted>closing talk</Redacted>. No slides, no script, no title.</>],
-                ['Evidence', 'One line in the event inbox. Two minutes of screen recording.'],
+                ['Evidence', 'One line in the event inbox, and two minutes of screen recording.'],
                 ['Suspect', 'Signs only as “The Curator”'],
                 ['Status', 'Open. Five doors between you and the idea.'],
               ].map(([k, v], i) => (
@@ -225,7 +236,7 @@ function CaseFile() {
 function HowItWorks() {
   const steps = [
     { t: 'Open the site and play', b: 'No sign-in, no account, no registration form, no Team ID and no PIN. The trail is open the moment the page loads.' },
-    { t: 'Work the evidence', b: 'Five stages, in order. A riddle, a recovered screen recording, a message, our own Speakers page and a confession. Each one hands you something the next one needs.' },
+    { t: 'Work the evidence', b: 'Five stages, in order: a riddle, a recovered screen recording, a message, our own Speakers page, and a confession. Each one hands you something the next one needs.' },
     { t: 'Keep what you find', b: 'Everything you recover is pinned to your evidence board. The last door asks you to count something you picked up three stages earlier.' },
     { t: 'Bring the idea home', b: 'Progress is kept in this browser, so you can close the tab and come back. Finish all five and the Curator tells you what you actually found.' },
   ];
@@ -235,7 +246,7 @@ function HowItWorks() {
         <div>
           <span className="eyebrow">Briefing</span>
           <h2 id="how-title" className="mt-4 display">How the hunt works</h2>
-          <p className="mt-5 max-w-sm text-ash">Everything happens on your phone or laptop. Answers are checked as hashes, so there is nothing to find by reading the page source.</p>
+          <p className="mt-5 max-w-sm text-ash">Everything happens on your phone or laptop. Answers are checked away from the browser, so there is nothing to find by reading the page source.</p>
         </div>
         <ol className="space-y-0">
           {steps.map((s, i) => (
@@ -371,7 +382,7 @@ function Bridge() {
           <div className="space-y-6">
             <Objective team={team} stage={1} />
             <EvidenceBoard team={team} />
-            {!solved && <HintPanel stage={1} />}
+            {!solved && <HintBox stage={1} />}
           </div>
         </div>
       </div>
@@ -382,11 +393,12 @@ function Bridge() {
 
 /* ---------------------------------------------------------------- session */
 function SessionPanel() {
-  const { team, status, restart } = useSession();
+  const { team, status, restart, live, signOut } = useSession();
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const solvedCount = team ? [1, 3, 4, 5].filter((s) => team.solved[String(s) as '1' | '3' | '4' | '5']).length : 0;
+  const competition = team?.competition ?? null;
 
   const doRestart = async () => {
     setBusy(true);
@@ -402,49 +414,79 @@ function SessionPanel() {
         <div>
           <span className="eyebrow">Your file</span>
           <h2 id="session-title" className="mt-4 display">Your session</h2>
-          <p className="mt-5 max-w-md text-ash">
-            There is nothing to sign in to. This build keeps your progress in this browser, so you can close the tab, refresh, or come back later and pick the trail up where you left it.
-          </p>
-          <p className="mt-4 max-w-md text-ash">
-            Restarting wipes every solved stage, the Curator's hidden card and your final attempts, and puts you back at the bridge.
-          </p>
+          {live ? (
+            <>
+              <p className="mt-5 max-w-md text-ash">
+                Your attempt lives on our servers, not in this browser. Refresh the page, close the laptop, sign in on your
+                phone — the same hour is still running and every stage you have solved is still solved.
+              </p>
+              <p className="mt-4 max-w-md text-ash">
+                There is no restart. One attempt per team is what makes the leaderboard mean anything.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mt-5 max-w-md text-ash">
+                There is nothing to sign in to. This build keeps your progress in this browser, so you can close the tab,
+                refresh, or come back later and pick the trail up where you left it.
+              </p>
+              <p className="mt-4 max-w-md text-ash">
+                Restarting wipes every solved stage, the Curator's hidden card and your final attempts, and puts you back
+                at the bridge.
+              </p>
+            </>
+          )}
           <Link to="/organiser" className="mt-6 inline-flex items-center gap-2 text-paper underline decoration-signal underline-offset-4">
             <SlidersHorizontal size={16} /> Organiser control room
           </Link>
         </div>
-        <div className="panel p-6 md:p-8">
-          <span className="eyebrow">Playing as</span>
-          <div className="mt-2 text-2xl font-bold">{team?.teamName ?? 'Opening your session'}</div>
-          <div className="mt-1 font-mono text-sm text-ash">{solvedCount} of 4 keys recovered · no account needed</div>
-          <div className="mt-6"><StageTracker team={team} /></div>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!team || status?.state === 'scheduled'}
-              onClick={() => {
-                if (!team) return;
-                const c = currentStage(team);
-                if (c === 1) document.getElementById('bridge')?.scrollIntoView({ behavior: 'smooth' });
-                else navigate(STAGE_ROUTES[Math.min(c, 5)]);
-              }}
-            >
-              {status?.state === 'scheduled' ? 'Waiting for launch' : team?.finish ? 'See your result' : solvedCount ? 'Continue' : 'Start the hunt'}
-            </button>
-            {confirming ? (
-              <>
-                <button type="button" className="btn btn-primary" onClick={doRestart} disabled={busy}>
-                  {busy ? <Spinner label="Resetting" /> : 'Yes, wipe my progress'}
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)} disabled={busy}>Keep playing</button>
-              </>
-            ) : (
-              <button type="button" className="btn btn-ghost" onClick={() => setConfirming(true)} disabled={!team}>
-                <RotateCcw size={16} /> Restart the hunt
+        <div className="space-y-6">
+          {team?.finish && <ResultSummary />}
+          {competition && !team?.finish && <CompetitionClockLarge />}
+          <div className="panel p-6 md:p-8">
+            <span className="eyebrow">Playing as</span>
+            <div className="mt-2 text-2xl font-bold">{team?.teamName ?? (live ? 'Not signed in' : 'Opening your session')}</div>
+            <div className="mt-1 font-mono text-sm text-ash">
+              {solvedCount} of 4 keys recovered
+              {live ? ` · ${team?.hints?.used ?? 0} of ${team?.hints?.allowance ?? 3} hints used` : ' · no account needed'}
+            </div>
+            <div className="mt-6"><StageTracker team={team} /></div>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={status?.state === 'scheduled' || (!live && !team)}
+                onClick={() => {
+                  if (live && !competition) { navigate('/join'); return; }
+                  if (!team) return;
+                  const c = currentStage(team);
+                  if (c === 1) document.getElementById('bridge')?.scrollIntoView({ behavior: 'smooth' });
+                  else navigate(STAGE_ROUTES[Math.min(c, 5)]);
+                }}
+              >
+                {status?.state === 'scheduled' ? 'Waiting for launch'
+                  : live && !competition ? 'Enter the competition'
+                    : team?.finish ? 'See your result' : solvedCount ? 'Continue' : 'Start the hunt'}
               </button>
-            )}
+              {live ? (
+                team && (
+                  <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>Sign out</button>
+                )
+              ) : confirming ? (
+                <>
+                  <button type="button" className="btn btn-primary" onClick={doRestart} disabled={busy}>
+                    {busy ? <Spinner label="Resetting" /> : 'Yes, wipe my progress'}
+                  </button>
+                  <button type="button" className="btn btn-ghost" onClick={() => setConfirming(false)} disabled={busy}>Keep playing</button>
+                </>
+              ) : (
+                <button type="button" className="btn btn-ghost" onClick={() => setConfirming(true)} disabled={!team}>
+                  <RotateCcw size={16} /> Restart the hunt
+                </button>
+              )}
+            </div>
+            {confirming && !live && <p className="mt-4 text-sm text-ash">This cannot be undone. All five stages lock again.</p>}
           </div>
-          {confirming && <p className="mt-4 text-sm text-ash">This cannot be undone. All five stages lock again.</p>}
         </div>
       </div>
     </section>
@@ -453,8 +495,18 @@ function SessionPanel() {
 
 /* ----------------------------------------------------------------- rules */
 function Rules() {
-  const { status } = useSession();
-  const rules = [
+  const { status, live } = useSession();
+  const competitionRules = [
+    'One hour for all five stages. The clock starts when you press Begin and runs on our servers.',
+    'Play alone or with up to three other people around the same screen.',
+    'All five stages must be solved in order. Nothing can be skipped.',
+    'Answers are checked on the server. Nothing in the page source is a shortcut.',
+    'Capitals, spaces and punctuation never matter in an answer.',
+    'Three hints for the whole competition. An organiser writes each one by hand, so you will wait a little.',
+    'One attempt per team. Signing in on another device continues the same attempt.',
+    'The final stage asks for a word and a moment, and checks them together.',
+  ];
+  const openRules = [
     'No account, no registration and no Team ID. Open the page and play.',
     'Play alone or with up to three other people around the same screen.',
     'All five stages must be solved in order. Nothing can be skipped.',
@@ -464,13 +516,20 @@ function Rules() {
     'Your progress lives in this browser. Clearing site data restarts the hunt.',
     'The final stage asks for a word and a moment, and checks them together.',
   ];
+  const rules = live ? competitionRules : openRules;
   return (
     <section id="rules" className="relative z-10 border-t border-line-soft px-5 py-24 md:px-8 md:py-28" aria-labelledby="rules-title">
       <div className="mx-auto grid max-w-6xl gap-12 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <div>
           <span className="eyebrow">Conduct</span>
           <h2 id="rules-title" className="mt-4 display">Rules and fair play</h2>
-          {status?.launchAt && <p className="mt-5 text-ash">The trail has been open on this device since {dateTime(status.launchAt)} (your local time).</p>}
+          {status?.launchAt && (
+            <p className="mt-5 text-ash">
+              {live
+                ? `The competition has been open since ${dateTime(status.launchAt)} (your local time).`
+                : `The trail has been open on this device since ${dateTime(status.launchAt)} (your local time).`}
+            </p>
+          )}
         </div>
         <ul className="grid gap-x-10 sm:grid-cols-2">
           {rules.map((r) => (

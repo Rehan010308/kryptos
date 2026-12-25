@@ -1,3 +1,15 @@
+/**
+ * THE LEADERBOARD.
+ *
+ * In the competition, the order comes from the database: finishers inside the
+ * time limit first, then by total time, then by fewer hints, then by the
+ * server's own stamp on the winning answer. Nothing here re-sorts anything —
+ * the rank arrives already decided, so what one participant's browser believes
+ * about the time has no bearing on where anybody is placed.
+ *
+ * Participants who have not finished are listed separately, below the ranked
+ * ones, and can never appear above them.
+ */
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RefreshCw } from 'lucide-react';
@@ -5,12 +17,13 @@ import { config, STAGE_TITLES } from '../config';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
 import type { LeaderboardResult, LeaderboardRow } from '../lib/types';
-import { clockTime, cx } from '../lib/util';
+import { clockTime, cx, dateTime } from '../lib/util';
 import { Spinner } from '../components/Brand';
 import { Page } from '../components/Layout';
+import { humanDuration } from '../components/Competition';
 
 export default function Leaderboard() {
-  const { team } = useSession();
+  const { team, live } = useSession();
   const [data, setData] = useState<LeaderboardResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -40,9 +53,11 @@ export default function Leaderboard() {
   }, []);
 
   const rows = data?.rows ?? [];
-  const started = rows.filter((r) => r.solved > 0);
-  const waiting = rows.length - started.length;
-  const visible = showAll ? rows : started.slice(0, 100);
+  const finishers = rows.filter((r) => r.finished);
+  const running = rows.filter((r) => !r.finished && (live ? r.status !== 'expired' : (r.solved ?? 0) > 0));
+  const expired = rows.filter((r) => !r.finished && r.status === 'expired');
+  const notStarted = live ? 0 : rows.length - finishers.length - running.length;
+  const visibleRunning = showAll ? running : running.slice(0, 60);
   const isLive = data?.status.state === 'live';
 
   return (
@@ -51,7 +66,11 @@ export default function Leaderboard() {
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="display">Leaderboard</h1>
-            <p className="mt-4 max-w-lg text-ash">Ranked by stages solved, then by who got there first. Finishers are ordered by the server's timestamp on their correct final answer.</p>
+            <p className="mt-4 max-w-xl text-ash">
+              {live
+                ? 'Ranked by the fastest finish inside the hour, then by the fewest hints used, then by whose correct answer reached our servers first. Everyone still playing is listed below the finishers.'
+                : "Ranked by stages solved, then by who got there first. Finishers are ordered by the server's timestamp on their correct final answer."}
+            </p>
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2.5 rounded-full border border-line px-4 py-2" role="status">
@@ -67,12 +86,12 @@ export default function Leaderboard() {
 
         {data && (
           <dl className="mt-10 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line">
-            {[
-              ['Teams in play', data.totalTeams],
-              ['On the trail', started.length],
+            {([
+              [live ? 'Teams started' : 'Teams in play', data.totalTeams],
+              [live ? 'Still playing' : 'On the trail', running.length],
               ['Brought it home', data.finishedTeams],
-            ].map(([k, v]) => (
-              <div key={k as string} className="bg-void p-4 md:p-6">
+            ] as [string, number][]).map(([k, v]) => (
+              <div key={k} className="bg-void p-4 md:p-6">
                 <dt className="text-xs text-ash md:text-sm">{k}</dt>
                 <dd className="mt-1 font-mono text-2xl tabular-nums md:text-4xl">{v}</dd>
               </div>
@@ -85,21 +104,52 @@ export default function Leaderboard() {
 
         {data && (
           <>
-            {visible.length === 0 ? (
+            {finishers.length === 0 && running.length === 0 ? (
               <div className="mt-12 rounded-2xl border border-dashed border-line p-10 text-center">
                 <p className="text-lg font-semibold">No team has crossed the bridge yet.</p>
                 <p className="mt-2 text-ash">The first solve will appear here within {config.leaderboardRefreshSeconds} seconds.</p>
               </div>
-            ) : (
-              <ol className="mt-10 space-y-2" aria-label="Team rankings">
-                <AnimatePresence initial={false}>
-                  {visible.map((r) => <Row key={r.team + r.rank} row={r} mine={team?.teamName === r.team} />)}
-                </AnimatePresence>
-              </ol>
+            ) : null}
+
+            {finishers.length > 0 && (
+              <>
+                <h2 className="mt-12 eyebrow">Finished</h2>
+                <ol className="mt-4 space-y-2" aria-label="Finishers, ranked">
+                  <AnimatePresence initial={false}>
+                    {finishers.map((r) => <Row key={`f-${r.team}`} row={r} mine={team?.teamName === r.team} live={live} />)}
+                  </AnimatePresence>
+                </ol>
+              </>
             )}
-            {!showAll && waiting > 0 && (
+
+            {running.length > 0 && (
+              <>
+                <h2 className="mt-12 eyebrow">{live ? 'Still playing' : 'On the trail'}</h2>
+                <ol className="mt-4 space-y-2" aria-label="Participants still playing">
+                  <AnimatePresence initial={false}>
+                    {visibleRunning.map((r) => <Row key={`r-${r.team}`} row={r} mine={team?.teamName === r.team} live={live} />)}
+                  </AnimatePresence>
+                </ol>
+                {!showAll && running.length > visibleRunning.length && (
+                  <button type="button" className="mt-6 text-sm text-ash underline underline-offset-4 hover:text-paper" onClick={() => setShowAll(true)}>
+                    Show all {running.length}.
+                  </button>
+                )}
+              </>
+            )}
+
+            {expired.length > 0 && (
+              <>
+                <h2 className="mt-12 eyebrow">Time expired</h2>
+                <ol className="mt-4 space-y-2" aria-label="Participants whose time ran out">
+                  {expired.map((r) => <Row key={`e-${r.team}`} row={r} mine={team?.teamName === r.team} live={live} />)}
+                </ol>
+              </>
+            )}
+
+            {notStarted > 0 && !showAll && (
               <button type="button" className="mt-6 text-sm text-ash underline underline-offset-4 hover:text-paper" onClick={() => setShowAll(true)}>
-                {waiting} {waiting === 1 ? 'team is' : 'teams are'} still at the bridge. Show everyone.
+                {notStarted} {notStarted === 1 ? 'team is' : 'teams are'} still at the bridge. Show everyone.
               </button>
             )}
           </>
@@ -109,8 +159,12 @@ export default function Leaderboard() {
   );
 }
 
-function Row({ row, mine }: { row: LeaderboardRow; mine: boolean }) {
-  const podium = row.finished && row.rank <= 3;
+function Row({ row, mine, live }: { row: LeaderboardRow; mine: boolean; live: boolean }) {
+  const rank = row.rank;
+  const podium = row.finished && rank != null && rank <= 3;
+  const lateFinish = row.finished && row.withinLimit === false;
+  const solvedCount = row.solved ?? Math.max(0, Math.min(4, row.stage - 1));
+
   return (
     <motion.li
       layout
@@ -119,31 +173,54 @@ function Row({ row, mine }: { row: LeaderboardRow; mine: boolean }) {
       exit={{ opacity: 0 }}
       className={cx(
         'grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border px-4 py-4 md:grid-cols-[4rem_minmax(0,1fr)_14rem_9rem] md:px-6',
-        podium ? 'border-gold/45 bg-gradient-to-r from-gold/[0.1] to-transparent' : 'border-line bg-coal/50',
+        podium ? 'border-gold/45 bg-gradient-to-r from-gold/[0.1] to-transparent'
+          : row.status === 'expired' ? 'border-refuse/25 bg-coal/40'
+            : 'border-line bg-coal/50',
         mine && 'ring-1 ring-paper/50',
       )}
     >
       <span
         className={cx(
           'flex h-10 w-10 items-center justify-center rounded-full font-mono text-sm tabular-nums md:h-11 md:w-11',
-          podium ? (row.rank === 1 ? 'bg-gold text-void shadow-[0_0_24px_-4px_var(--color-gold-glow)]' : 'border border-signal/70 text-signal-soft') : 'text-ash',
+          podium ? (rank === 1 ? 'bg-gold text-void shadow-[0_0_24px_-4px_var(--color-gold-glow)]' : 'border border-signal/70 text-signal-soft') : 'text-ash',
         )}
-        aria-label={`Rank ${row.rank}`}
+        aria-label={rank != null ? `Rank ${rank}` : 'Unranked'}
       >
-        {row.rank}
+        {rank ?? '—'}
       </span>
       <div className="min-w-0">
-        <div className="truncate font-semibold md:text-lg">{row.team}{mine && <span className="ml-2 font-mono text-xs text-ash">you</span>}</div>
-        <div className="mt-0.5 text-xs text-ash md:hidden">{row.finished ? 'Finished' : `Stage ${String(row.stage).padStart(2, '0')}`}</div>
+        <div className="truncate font-semibold md:text-lg">
+          {row.team}
+          {mine && <span className="ml-2 font-mono text-xs text-ash">you</span>}
+        </div>
+        <div className="mt-0.5 text-xs text-ash md:hidden">
+          {row.finished ? humanDuration(row.totalSeconds) : row.status === 'expired' ? 'Time expired' : `Stage ${String(row.stage).padStart(2, '0')}`}
+        </div>
       </div>
       <div className="hidden md:block">
-        <div className="flex gap-1" aria-label={`${row.solved} of 4 checkpoints solved`}>
-          {[0, 1, 2, 3].map((i) => <span key={i} className={cx('h-1.5 flex-1 rounded-full', i < row.solved ? 'bg-signal' : 'bg-line')} />)}
-        </div>
-        <div className="mt-1.5 truncate text-xs text-ash">{row.finished ? 'Brought the idea home' : STAGE_TITLES[row.stage]}</div>
+        {live ? (
+          <>
+            <div className="font-mono text-sm tabular-nums text-paper">
+              {row.finished ? humanDuration(row.totalSeconds) : row.status === 'expired' ? 'Time expired' : `Stage ${String(Math.min(5, row.stage)).padStart(2, '0')}`}
+            </div>
+            <div className="mt-0.5 truncate text-xs text-ash">
+              {row.hintsUsed != null && `${row.hintsUsed} hint${row.hintsUsed === 1 ? '' : 's'} used`}
+              {lateFinish && ' · finished after the limit'}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="flex gap-1" aria-label={`${solvedCount} of 4 checkpoints solved`}>
+              {[0, 1, 2, 3].map((i) => <span key={i} className={cx('h-1.5 flex-1 rounded-full', i < solvedCount ? 'bg-signal' : 'bg-line')} />)}
+            </div>
+            <div className="mt-1.5 truncate text-xs text-ash">{row.finished ? 'Brought the idea home' : STAGE_TITLES[row.stage]}</div>
+          </>
+        )}
       </div>
       <div className="text-right font-mono text-xs tabular-nums md:text-sm">
-        {row.finished ? <span className="text-paper">{clockTime(row.finishedAt)}</span> : <span className="text-ash">{row.lastSolveAt ? clockTime(row.lastSolveAt, false) : '–'}</span>}
+        {row.finished
+          ? <span className="text-paper" title={dateTime(row.finishedAt)}>{clockTime(row.finishedAt, false)}</span>
+          : <span className="text-ash">{row.lastSolveAt ? clockTime(row.lastSolveAt, false) : '–'}</span>}
       </div>
     </motion.li>
   );

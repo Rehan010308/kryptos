@@ -1,17 +1,159 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Download, LogOut, RefreshCw, Search } from 'lucide-react';
-import { api, DEMO } from '../lib/api';
-import type { AdminHint, AdminOverview, AdminTeam, HuntMode, LogRow } from '../lib/types';
+/**
+ * THE ORGANISER ENTRANCE.
+ *
+ * Which room opens depends on the backend this build was compiled against:
+ *
+ *   LIVE    Supabase. A real sign-in, then the server is asked whether this
+ *           account holds an organiser role. A participant who signs in here
+ *           gets a refusal, not a dashboard, and no amount of poking at the
+ *           client changes that - the check happens inside an Edge Function.
+ *   SCRIPT  The original Apps Script password dashboard, unchanged.
+ *   TESTING No server to protect, so the panel opens directly.
+ */
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Download, LogIn, LogOut, RefreshCw, Search, ShieldAlert } from 'lucide-react';
+import { api, DEMO, LIVE } from '../lib/api';
+import { currentSession, onAuthChange, signIn, signOut as authSignOut } from '../lib/auth';
+import type { AdminHint, AdminOverview, AdminTeam, EventSettings, HuntMode, LogRow, OrganiserIdentity } from '../lib/types';
 import { clockTime, csv, cx, dateTime, download, toLocalInput } from '../lib/util';
-import { Sigil, Spinner } from '../components/Brand';
+import { Sigil, Spinner, Wordmark } from '../components/Brand';
 import { Page } from '../components/Layout';
 import { TestControls } from '../components/TestPanel';
+
+const LiveDashboard = lazy(() => import('./organiser/Dashboard'));
 
 const KEY = 'mi-admin';
 const readToken = () => { try { return sessionStorage.getItem(KEY); } catch { return null; } };
 const writeToken = (t: string | null) => { try { if (t) sessionStorage.setItem(KEY, t); else sessionStorage.removeItem(KEY); } catch { /* ignore */ } };
 
+/** Keeps the control room out of search results. Not a security measure. */
+function useNoIndex() {
+  useEffect(() => {
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex, nofollow';
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, []);
+}
+
 export default function Organiser() {
+  useNoIndex();
+  return (
+    <Page className="px-5 pb-24 pt-32 md:px-10 md:pt-36">
+      {LIVE ? <LiveOrganiser /> : <ScriptOrganiser />}
+    </Page>
+  );
+}
+
+/* --------------------------------------------------- the real control room */
+
+function LiveOrganiser() {
+  const [state, setState] = useState<'checking' | 'out' | 'denied' | 'in'>('checking');
+  const [who, setWho] = useState<OrganiserIdentity | null>(null);
+  const [settings, setSettings] = useState<EventSettings | null>(null);
+
+  const check = useCallback(async () => {
+    const session = await currentSession();
+    if (!session) { setState('out'); setWho(null); return; }
+    const r = await api.organiserWhoami();
+    if (r.ok) {
+      setWho(r.organiser);
+      setSettings(r.settings);
+      setState('in');
+    } else {
+      // Signed in, but not an organiser. Said plainly, and the account stays
+      // signed in so a participant who wandered here can simply go back.
+      setState('denied');
+    }
+  }, []);
+
+  useEffect(() => { void check(); }, [check]);
+  useEffect(() => onAuthChange(() => { void check(); }), [check]);
+
+  if (state === 'checking') {
+    return <div className="flex min-h-[50vh] items-center justify-center"><Spinner label="Checking your credentials" /></div>;
+  }
+  if (state === 'in' && who && settings) {
+    return (
+      <Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><Spinner label="Opening the control room" /></div>}>
+        <LiveDashboard who={who} settings={settings} onSignedOut={() => { setState('out'); setWho(null); }} />
+      </Suspense>
+    );
+  }
+  if (state === 'denied') return <AccessDenied onSignOut={async () => { await authSignOut(); setState('out'); }} />;
+  return <OrganiserLogin onDone={check} />;
+}
+
+function OrganiserLogin({ onDone }: { onDone: () => Promise<void> }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const r = await signIn(email, password);
+    if (!r.ok) {
+      setBusy(false);
+      setError(r.message ?? 'Signing in failed.');
+      return;
+    }
+    await onDone();
+    setBusy(false);
+  };
+
+  return (
+    <div className="mx-auto max-w-md pt-6">
+      <Sigil className="h-10 w-10" />
+      <Wordmark className="mt-5 text-[1.1rem]" />
+      <h1 className="mt-4 font-display text-[2.4rem] leading-tight">Organiser control room</h1>
+      <p className="mt-3 text-ash">
+        For the event team only. Organiser accounts are created by the event administrator, so there is no registration
+        here, and a participant account signed in on this page will be refused.
+      </p>
+      <form onSubmit={submit} className="mt-8 space-y-4" noValidate>
+        <label className="block">
+          <span className="mb-2 block eyebrow text-[0.62rem]">Email address</span>
+          <input type="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />
+        </label>
+        <label className="block">
+          <span className="mb-2 block eyebrow text-[0.62rem]">Password</span>
+          <input type="password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+        </label>
+        <button className="btn btn-primary w-full" disabled={busy || !email || !password}>
+          {busy ? <Spinner label="Checking" /> : <><LogIn size={16} /> Enter</>}
+        </button>
+      </form>
+      {error && <p className="mt-4 rounded-xl border border-refuse/40 bg-refuse/[0.07] p-3.5 text-sm" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function AccessDenied({ onSignOut }: { onSignOut: () => Promise<void> }) {
+  return (
+    <div className="mx-auto max-w-md pt-6 text-center">
+      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-refuse/40">
+        <ShieldAlert size={26} className="text-refuse" />
+      </div>
+      <h1 className="mt-7 font-display text-[2.1rem] leading-tight">Not an organiser account</h1>
+      <p className="mt-3 text-ash">
+        You are signed in, but this account does not hold an organiser role, so the control room has nothing to show you.
+        If you are a participant, your competition is on the main site.
+      </p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <button type="button" className="btn btn-ghost" onClick={() => void onSignOut()}><LogOut size={14} /> Sign out</button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------- the Apps Script / testing dashboard */
+
+function ScriptOrganiser() {
   const [token, setToken] = useState<string | null>(readToken);
   // Local testing build: there is no server to protect, so the room opens directly.
   useEffect(() => {
@@ -22,23 +164,12 @@ export default function Organiser() {
     });
     return () => { alive = false; };
   }, [token]);
-  useEffect(() => {
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
-    meta.content = 'noindex, nofollow';
-    document.head.appendChild(meta);
-    return () => meta.remove();
-  }, []);
   const signOut = () => { writeToken(null); setToken(null); };
-  return (
-    <Page className="px-5 pb-24 pt-32 md:px-10 md:pt-36">
-      {token
-        ? <Dashboard token={token} onAuthLost={signOut} />
-        : DEMO
-          ? <div className="mx-auto max-w-md pt-10"><Spinner label="Opening the control room" /></div>
-          : <AdminLogin onIn={(t) => { writeToken(t); setToken(t); }} />}
-    </Page>
-  );
+  return token
+    ? <Dashboard token={token} onAuthLost={signOut} />
+    : DEMO
+      ? <div className="mx-auto max-w-md pt-10"><Spinner label="Opening the control room" /></div>
+      : <AdminLogin onIn={(t) => { writeToken(t); setToken(t); }} />;
 }
 
 function AdminLogin({ onIn }: { onIn: (t: string) => void }) {
@@ -57,7 +188,7 @@ function AdminLogin({ onIn }: { onIn: (t: string) => void }) {
     <div className="mx-auto max-w-md pt-10">
       <Sigil className="h-10 w-10" />
       <h1 className="mt-6 font-display text-[2.4rem] leading-tight">Organiser control room</h1>
-      <p className="mt-3 text-ash">For the hunt team only. Participant logins don't work here.{DEMO && ' Demo password: demo-organiser'}</p>
+      <p className="mt-3 text-ash">For the event team only. Participant logins do not work here.{DEMO && ' Testing password: demo-organiser'}</p>
       <form onSubmit={submit} className="mt-8 space-y-4">
         <label className="block">
           <span className="mb-2 block text-sm text-ash">Organiser password</span>

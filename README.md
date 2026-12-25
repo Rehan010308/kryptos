@@ -195,7 +195,7 @@ never copied anywhere.
 `backend/` is unchanged and still works: set `VITE_API_URL` to the web app's
 `/exec` URL instead of the Supabase variables. It has no competition timer, no
 manually approved hints and no organiser roles — it is kept so an existing
-deployment is not broken by this one. `npm run test:backend` still runs its 107
+deployment is not broken by this one. `npm run test:backend` still runs its 110
 checks. Its own setup — the HUNT CONTROL sheet, the Script Properties and the
 redeploy dance — is documented in `backend/Config.gs` and `backend/Code.gs`.
 
@@ -354,7 +354,7 @@ npm run typecheck        # the whole project, including the Edge Functions' call
 npm run test:logic       # 27 checks: answers, cipher chain, ranking, hints, the clock
 npm run test:e2e         # 16 checks: a real Chromium through all five stages
 npm run check:functions  # type-checks the Edge Functions against real supabase-js (needs Deno)
-npm run test:backend     # 107 checks against the legacy Apps Script backend
+npm run test:backend     # 110 checks against the legacy Apps Script backend
 ```
 
 `test:logic` needs no browser and no database. Among other things it

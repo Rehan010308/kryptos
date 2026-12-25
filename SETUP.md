@@ -11,10 +11,11 @@ Two things to know before you start:
 - **Your site keeps working throughout.** Until you add the two repository
   secrets in step 9, every push deploys the open, no-sign-in version that is
   live today. Nothing breaks while you are halfway through.
-- **One key must never leave Supabase.** The `service_role` key. It is the only
-  real secret in this system. Steps below tell you where the safe keys go; if
-  you ever find yourself pasting a key that is labelled `service_role` into this
-  repository or a `.env` file, stop.
+- **One key must never leave Supabase.** The **secret key** (`sb_secret_...`,
+  called `service_role` in older tutorials). It is the only real secret in this
+  system. Steps below tell you where the safe keys go; if you ever find yourself
+  pasting a key labelled *secret* or *service_role* into this repository or a
+  `.env` file, stop.
 
 ---
 
@@ -70,22 +71,41 @@ participant cannot change their own clock by changing their computer's.
 
 ---
 
-## Step 2 — Find your three keys
+## Step 2 — Find your project URL and keys
 
-In your project, go to **Settings** (the cog, bottom left) → **API**.
+In your project, go to **Settings** (the cog, bottom left) → **API Keys**
+(older projects: **Settings → API**).
 
-You need three values. Copy them into a scratch note for now:
+You need two values. Copy them into a scratch note for now:
 
-| Where it is on that page | What it looks like | What it is for |
+| What you are looking for | What it looks like | What it is for |
 |---|---|---|
 | **Project URL** | `https://abcdefgh.supabase.co` | Public. Goes in the website. |
-| **Project API keys → `anon` `public`** | a long string | Public. Goes in the website. |
-| **Project API keys → `service_role`** | a long string, marked secret | **Never leaves Supabase.** You will not paste this anywhere. |
+| **Publishable key** | `sb_publishable_…` | Public. Goes in the website. |
+| **Secret key** | `sb_secret_…`, hidden behind a *Reveal* button | **Never leaves Supabase.** You will not paste this anywhere. |
 
-The `anon` key being public is not a mistake. It identifies your project to the
-auth endpoints and nothing more — every table in this schema has row level
+> **If the dashboard only shows you "Publishable key" and "Project URL", that is
+> correct and you are not missing anything.** Supabase renamed these. Older
+> tutorials, including most of the ones you will find by searching, use the old
+> names:
+>
+> | Old name | New name |
+> |---|---|
+> | `anon` / `public` key | **Publishable key** (`sb_publishable_…`) |
+> | `service_role` key | **Secret key** (`sb_secret_…`) |
+>
+> Wherever this guide or the repository says `SUPABASE_ANON_KEY`, use your
+> **publishable key**. The variable keeps its old name so that projects created
+> before the rename still work; the value is the same thing either way.
+
+The publishable key being public is not a mistake. It identifies your project to
+the auth endpoints and nothing more — every table in this schema has row level
 security switched on and no write policy for ordinary accounts, so the key by
 itself opens nothing.
+
+You never copy the secret key anywhere. Supabase injects it into the Edge
+Functions for you, under whichever naming scheme your project uses, and
+`supabase/functions/_shared/http.ts` reads both.
 
 ---
 
@@ -203,7 +223,7 @@ sidebar lists `game` and `organiser`.
 
 ```bash
 curl -s -X POST "https://abcdefgh.supabase.co/functions/v1/game" \
-  -H "apikey: YOUR_ANON_KEY" \
+  -H "apikey: YOUR_PUBLISHABLE_KEY" \
   -H "Content-Type: application/json" \
   -d '{"action":"status"}'
 ```
@@ -311,7 +331,7 @@ organiser, removing one, and clearing a rehearsal.
    | Name | Value |
    |---|---|
    | `SUPABASE_URL` | your Project URL from step 2 |
-   | `SUPABASE_ANON_KEY` | your `anon` `public` key from step 2 |
+   | `SUPABASE_ANON_KEY` | your **publishable key** (`sb_publishable_...`) from step 2 |
 
 3. Go to the **Actions** tab → **Deploy to GitHub Pages** → **Run workflow**.
 

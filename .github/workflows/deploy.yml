@@ -120,11 +120,13 @@ jobs:
       # Belt and braces: the service-role key must never reach the bundle.
       - name: Check for leaked secrets in the bundle
         run: |
-          if grep -rqE 'service_role|SERVICE_ROLE|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}' dist/assets; then
-            echo "::error::Something that looks like a service key or JWT is in the bundle."
+          # Covers both naming schemes: the legacy service_role JWT and the
+          # newer sb_secret_ keys.
+          if grep -rqE 'service_role|SERVICE_ROLE|sb_secret_|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}' dist/assets; then
+            echo "::error::Something that looks like a secret key is in the bundle."
             exit 1
           fi
-          echo "No service key in the bundle."
+          echo "No secret key in the bundle."
 
       - uses: actions/configure-pages@v5
         with:

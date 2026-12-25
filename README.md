@@ -214,7 +214,7 @@ npm run build                           # output in dist/
 | Variable | Value |
 | --- | --- |
 | `VITE_SUPABASE_URL` | Your project URL, `https://<ref>.supabase.co`. Set this and the key below to run the competition. |
-| `VITE_SUPABASE_ANON_KEY` | The `anon` `public` key. Public by design; see the security model below. |
+| `VITE_SUPABASE_ANON_KEY` | The **publishable key** (`sb_publishable_...`), which Supabase used to call the `anon` key. Public by design; see the security model below. |
 | `VITE_ROUTER` | `hash` for `/#/hunt/recording` URLs, which work on any static host including GitHub Pages. `browser` for clean URLs, which need a host that rewrites unknown paths to `index.html`. |
 | `VITE_BASE` | `./` for a project sub-folder such as `username.github.io/kryptos/`. `/` for a domain root. |
 | `VITE_API_URL` | Only for the legacy Apps Script backend. Leave empty. |

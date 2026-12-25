@@ -8,8 +8,43 @@
 import { createClient, type SupabaseClient } from 'jsr:@supabase/supabase-js@2';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
+
+/**
+ * Supabase injects its keys under two different schemes, and which one a
+ * project has depends on when it was created:
+ *
+ *   newer  SUPABASE_PUBLISHABLE_KEYS / SUPABASE_SECRET_KEYS — JSON dictionaries,
+ *          read as ['default']
+ *   older  SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY — plain strings
+ *
+ * A project created today may have the legacy variables empty, so reading only
+ * those would leave the functions with no key at all and every request failing
+ * for a reason that looks nothing like the cause. Try the new scheme first, then
+ * the old, and say so plainly if neither is there.
+ */
+function injectedKey(dictName: string, legacyName: string, label: string): string {
+  const dict = Deno.env.get(dictName);
+  if (dict) {
+    try {
+      const parsed = JSON.parse(dict) as Record<string, string>;
+      // 'default' is what Supabase names the primary key; fall back to the
+      // first entry in case a project has renamed it.
+      const key = parsed.default ?? Object.values(parsed)[0];
+      if (key) return key;
+    } catch (e) {
+      console.error(`${dictName} was set but could not be parsed as JSON`, e);
+    }
+  }
+  const legacy = Deno.env.get(legacyName);
+  if (legacy) return legacy;
+  throw new Error(
+    `No ${label} key available: neither ${dictName} nor ${legacyName} is set on this function. `
+    + 'Redeploy the function, and check Edge Functions -> Secrets in the Supabase dashboard.',
+  );
+}
+
+const SERVICE_ROLE_KEY = injectedKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY', 'secret');
+const ANON_KEY = injectedKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY', 'publishable');
 
 /**
  * Browsers that may call these functions. GitHub Pages serves the site from

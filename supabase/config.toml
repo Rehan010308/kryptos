@@ -24,8 +24,8 @@ port = 54323
 [auth]
 enabled = true
 # Set this to the deployed site so the links Supabase generates point at it.
-site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173"]
+site_url = "https://rehan010308.github.io/kryptos/"
+additional_redirect_urls = ["https://rehan010308.github.io/kryptos/", "http://localhost:5173"]
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
@@ -34,7 +34,8 @@ refresh_token_reuse_interval = 10
 enable_signup = true
 
 [auth.email]
-enable_signup = true
+# Renamed from enable_signup, which warns on every CLI command.
+enabled = true
 # IMPORTANT for an event: with confirmations ON, a participant cannot play
 # until they open an email, which is a bad thing to discover at the door.
 # Turn this off for the event and back on afterwards if you like.

@@ -21,3 +21,6 @@ dist
 # Supabase CLI working files
 supabase/.temp
 supabase/.branches
+
+# load-test account cache (contains throwaway test credentials)
+.loadtest-accounts.json

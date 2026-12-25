@@ -56,10 +56,11 @@ participant cannot change their own clock by changing their computer's.
    - **Database Password**: click **Generate a password** and **save it in your
      password manager**. You will almost certainly never need it, but it cannot
      be recovered, only reset.
-   - **Region**: the one closest to where the event is happening. For an event
-     in India, `South Asia (Mumbai)`. This is the single biggest factor in how
-     fast the game feels, so do not leave it on the default if the default is
-     far away.
+   - **Region**: the one closest to where your *participants* are, not to you.
+     For participants in India, `South Asia (Mumbai)` (`ap-south-1`). This is
+     the single biggest factor in how fast the game feels, and **it cannot be
+     changed after the project is created** — a project in the wrong region
+     means making a new one.
    - **Pricing plan**: Free.
 4. Click **Create new project** and wait. It takes two or three minutes.
 
@@ -111,8 +112,10 @@ Functions for you, under whichever naming scheme your project uses, and
 
 ## Step 3 — Turn off email confirmation
 
-This matters. With confirmations on, a participant who registers at the door
-cannot play until they go and open an email.
+This matters. With confirmations on, a participant cannot play until they go
+and open an email — and on an online event, where they are registering on their
+own at whatever moment they sit down, that is a support request you will be
+answering all evening.
 
 1. **Authentication** → **Sign In / Providers** (older dashboards: **Providers**).
 2. Open **Email**.
@@ -407,6 +410,30 @@ npm run verify:backend -- --expiry
 
 ---
 
+## Step 10b — A note on Supabase's signup rate limit
+
+Supabase limits `/auth/v1/signup` to **30 requests per five minutes, per IP
+address**.
+
+**For an online event where participants register from their own homes, this is
+a non-issue** — each household is a different IP, so nobody is sharing a budget
+with anybody else.
+
+It matters in exactly two situations:
+
+- **The load test** (step 11), because sixty signups come from your one machine.
+  The tool handles this itself: it creates the accounts slowly in a first phase,
+  caches them, and only then runs the concurrent gameplay it is actually
+  measuring. Nothing for you to configure.
+- **Many participants on one network** — a computer lab, or a hall on shared
+  wifi. Not your case, but if it ever is: have them register the day before, or
+  raise the limit under **Authentication → Rate Limits** in the dashboard.
+
+Sign-*ins* are limited far more generously (150 per five minutes per IP), so
+coming back on a second device is never a problem.
+
+---
+
 ## Step 11 — Rehearse with sixty people
 
 ```bash
@@ -439,7 +466,16 @@ the starts out.
       if you tested on the real project.
 - [ ] **One complete play-through on the real project**, by a person, on a phone.
 - [ ] **The participants know the URL** and that they need an email address and
-      a password.
+      a password. For an online event, send this in advance — the single most
+      common thing to go wrong on the night is somebody discovering at the start
+      that they need to make an account first, and spending five of their sixty
+      minutes on it.
+- [ ] **Tell them the clock starts when they press Begin**, not when the event
+      starts. Otherwise somebody will open the page early, press it to see what
+      happens, and burn their hour reading the case file.
+- [ ] **Agree how participants reach you** — the control room shows you hint
+      requests, but it has no chat. Whatever channel you are running the event
+      on needs to be the one they ask on.
 
 ---
 
@@ -454,8 +490,9 @@ the box, press **Send hint**, and confirm. Only that participant will see it.
 **Reject** instead if the request is a fishing expedition — a rejection costs
 them nothing.
 
-If something goes wrong that was not a participant's fault — the venue wifi, a
-power cut — use **Event controls → Authorised time override**. It needs a reason,
+If something goes wrong that was not a participant's fault — their connection
+dropped, a power cut at their end — use **Event controls → Authorised time
+override**. It needs a reason,
 which goes into the audit log, and the leaderboard still records whether they
 finished inside their original hour.
 

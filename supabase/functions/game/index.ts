@@ -524,8 +524,12 @@ Deno.serve(async (req: Request) => {
       /* ------------------------------------------------- the four key stages */
       if (stage !== 5) {
         const correct = STAGE_ANSWERS[stage].includes(n);
-        await log(correct, 'checked');
-        await db.rpc('admin_increment_stage_attempts', { p_session: session.id, p_stage: stage });
+        // Neither of these is read before the reply, and neither gates it, so
+        // they go together rather than one after the other.
+        await Promise.all([
+          log(correct, 'checked'),
+          db.rpc('admin_increment_stage_attempts', { p_session: session.id, p_stage: stage }),
+        ]);
         if (!correct) return ok(req, { correct: false, message: [wrongReply(stage, n)], state: current });
 
         const { data: done } = await db.rpc('admin_complete_stage', { p_session: session.id, p_stage: stage });
@@ -538,21 +542,32 @@ Deno.serve(async (req: Request) => {
 
         // Open the stages this solve unlocks, and move the session marker.
         const after = await state();
-        for (const s of after.unlocked.filter((x) => x <= 5)) {
-          await db.from('stage_progress').upsert(
-            { session_id: session.id, stage_number: s },
-            { onConflict: 'session_id,stage_number', ignoreDuplicates: true },
-          );
-        }
-        // Stage 2 is the recording: there is nothing to submit for it, and it
-        // is finished the moment its message is decoded. Closing it here keeps
-        // the organiser's stage-by-stage view honest rather than leaving a row
-        // that is permanently "open".
-        if (stage === 3) await db.rpc('admin_complete_stage', { p_session: session.id, p_stage: 2 });
-        await db.from('game_sessions').update({ current_stage: stageFromSolved(after.solved) }).eq('id', session.id);
-        session = await activeSession(db, player.id);
-        const final = await buildState(db, player, session, set);
-        await audit(db, user.id, 'stage.solved', session!.id, { player: player.display_name, stage, at: rows[0].solved_at });
+        const nextStage = stageFromSolved(after.solved);
+        const unlocks = after.unlocked.filter((x) => x <= 5).map((s) => ({ session_id: session!.id, stage_number: s }));
+
+        // One upsert for every stage this opens rather than one per stage, and
+        // the rest of the bookkeeping in parallel: a participant waiting on a
+        // "correct" is the slowest thing in the game, and none of these writes
+        // is read before the answer goes back.
+        await Promise.all([
+          db.from('stage_progress').upsert(unlocks, { onConflict: 'session_id,stage_number', ignoreDuplicates: true }),
+          db.from('game_sessions').update({ current_stage: nextStage }).eq('id', session.id),
+          // Stage 2 is the recording: there is nothing to submit for it, and it
+          // is finished the moment its message is decoded. Closing it here keeps
+          // the organiser's stage-by-stage view honest rather than leaving a row
+          // that is permanently "open".
+          stage === 3
+            ? db.rpc('admin_complete_stage', { p_session: session.id, p_stage: 2 })
+            : Promise.resolve(),
+          audit(db, user.id, 'stage.solved', session.id, { player: player.display_name, stage, at: rows[0].solved_at }),
+        ]);
+
+        // `after` was read after the solve landed, so the only thing in it that
+        // the writes above changed is the stage marker. Patching that is exact,
+        // and saves re-reading the session and rebuilding the whole state.
+        const final = after.competition
+          ? { ...after, competition: { ...after.competition, currentStage: nextStage } }
+          : after;
         return ok(req, { correct: true, message: SUCCESS[stage], next: STAGE_NEXT[stage], solvedAt: rows[0].solved_at, state: final });
       }
 

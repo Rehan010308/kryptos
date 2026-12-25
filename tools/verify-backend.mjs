@@ -525,7 +525,13 @@ test('an organiser time grant is recorded in the audit log', async () => {
   const after = (await game(p.token, { action: 'me' })).body.state.competition;
   eq(Date.parse(after.deadlineAt) - Date.parse(before.deadlineAt), 5 * 60 * 1000, 'the deadline moves by five minutes');
   eq(after.extraSeconds, 300, 'and the grant is recorded on the attempt');
-  eq(after.baseDeadlineAt, before.deadlineAt, 'while the original hour is remembered');
+  // Compared as instants, not strings: Postgres renders the offset as "+00:00"
+  // and JavaScript's toISOString as "Z", and these two values come from each.
+  eq(
+    Date.parse(after.baseDeadlineAt),
+    Date.parse(before.deadlineAt),
+    'while the original hour is remembered',
+  );
 
   const audit = await organiser(orgToken, { action: 'auditLogs', limit: 40 });
   const row = audit.body.rows.find((r) => r.action === 'session.time_granted' && r.target_id === before.sessionId);

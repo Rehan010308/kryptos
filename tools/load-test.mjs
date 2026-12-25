@@ -20,8 +20,15 @@
  *   --users N      how many simultaneous participants (default 60)
  *   --ramp MS      stagger between starts, in ms (default 150)
  *   --prefix TEXT  team-name prefix, so the rows are identifiable (default load)
- *   --keep         do not attempt the tidy-up summary
+ *
+ * It runs in two phases. Accounts are created first, slowly, because Supabase
+ * limits signups to 30 per five minutes per IP; they are cached to
+ * .loadtest-accounts.json so a second run skips straight to the gameplay. The
+ * gameplay phase is the one that is actually concurrent, and the one the
+ * numbers describe.
  */
+
+import fs from 'node:fs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -122,17 +129,70 @@ async function fn(name, token, body) {
   }
 }
 
-/** One simulated participant, start to finish. */
-async function participant(n) {
-  const email = `${PREFIX}-${Date.now().toString(36)}-${n}@kryptos.test`;
-  const password = `Load!${Math.random().toString(36).slice(2, 10)}`;
-  const team = `${PREFIX} ${String(n).padStart(3, '0')} ${Math.random().toString(36).slice(2, 6)}`;
+/**
+ * PHASE ONE: accounts.
+ *
+ * Supabase limits /auth/v1/signup to 30 requests per five minutes PER IP, so
+ * sixty accounts cannot be created at once however much we would like them to
+ * be. They are created at a rate that respects that, cached to disk, and reused
+ * on later runs — which means phase two can be genuinely concurrent instead of
+ * measuring Supabase's rate limiter.
+ *
+ * This is a constraint on the TEST, not on the event: the limit is per IP, and
+ * real participants registering from their own homes each have their own. It
+ * only bites here because sixty signups come from one machine.
+ */
+const SIGNUP_PER_5_MIN = 30;
+const CACHE = `${process.cwd()}/.loadtest-accounts.json`;
 
-  /* --- sign up --- */
-  const up = await authRequest('/signup', { email, password });
-  const token = up.json?.access_token;
-  record('auth.signup', up.ms, !!token, `status ${up.status} ${JSON.stringify(up.json).slice(0, 160)}`);
-  if (!token) return { finished: false, reason: 'signup' };
+async function provision(count) {
+  let cached = [];
+  try {
+    cached = JSON.parse(fs.readFileSync(CACHE, 'utf8'));
+    // Confirm the cache belongs to this project before trusting it.
+    if (cached.project !== URL) cached = [];
+    else cached = cached.accounts ?? [];
+  } catch { cached = []; }
+
+  const usable = cached.slice(0, count);
+  if (usable.length >= count) {
+    console.log(`  reusing ${count} cached accounts from .loadtest-accounts.json\n`);
+    return usable;
+  }
+
+  const toMake = count - usable.length;
+  // One signup every 10.5 s keeps us inside 30 per 5 minutes with a margin.
+  const gap = Math.ceil((5 * 60 * 1000) / SIGNUP_PER_5_MIN) + 500;
+  const minutes = ((toMake * gap) / 60000).toFixed(1);
+  console.log(`  creating ${toMake} accounts at one per ${(gap / 1000).toFixed(1)}s (~${minutes} min,`);
+  console.log(`  to stay inside Supabase's ${SIGNUP_PER_5_MIN} signups per 5 minutes per IP)\n`);
+
+  const made = [...usable];
+  for (let i = usable.length; i < count; i++) {
+    const email = `${PREFIX}-${Date.now().toString(36)}-${i}@kryptos.test`;
+    const password = `Load!${Math.random().toString(36).slice(2, 10)}`;
+    const up = await authRequest('/signup', { email, password });
+    const token = up.json?.access_token;
+    record('auth.signup', up.ms, !!token, `status ${up.status} ${JSON.stringify(up.json).slice(0, 160)}`);
+    if (token) made.push({ email, password, token });
+    else console.log(`    signup ${i} refused: ${up.json?.error_code ?? up.status}`);
+    process.stdout.write(`\r  accounts ready: ${made.length}/${count}   `);
+    if (i < count - 1) await new Promise((r) => setTimeout(r, gap));
+  }
+  console.log('\n');
+
+  try {
+    fs.writeFileSync(CACHE, JSON.stringify({ project: URL, accounts: made }, null, 2));
+    console.log('  cached to .loadtest-accounts.json (gitignored) so the next run skips this\n');
+  } catch { /* not worth failing the run over */ }
+
+  return made;
+}
+
+/** PHASE TWO: one simulated participant playing, from an account that exists. */
+async function participant(n, account) {
+  const token = account.token;
+  const team = `${PREFIX} ${String(n).padStart(3, '0')} ${Math.random().toString(36).slice(2, 6)}`;
 
   const step = async (action, name, body, accept = (j) => j.ok) => {
     const r = await fn(name, token, body);
@@ -188,7 +248,7 @@ console.log(`
   ----------------------
   project   ${URL}
   users     ${USERS}
-  ramp      ${RAMP_MS} ms between starts
+  ramp      ${RAMP_MS} ms between gameplay starts
   prefix    ${PREFIX}
 `);
 
@@ -203,10 +263,20 @@ if (probe.json.durationSeconds === 3600) {
   console.log('        event project, stop now.\n');
 }
 
+/* Phase one: accounts, at a rate the signup limiter accepts. Cached, so a
+   second run goes straight to the part that is actually being measured. */
+const accounts = await provision(USERS);
+if (accounts.length < USERS) {
+  console.error(`  Only ${accounts.length} of ${USERS} accounts are available. Stopping.\n`);
+  process.exit(1);
+}
+
+/* Phase two: everybody plays. THIS is the measurement. */
+console.log(`  ${USERS} accounts ready. Starting the gameplay run.\n`);
 const started = Date.now();
 const runs = [];
 for (let i = 0; i < USERS; i++) {
-  runs.push(participant(i).catch((e) => ({ finished: false, reason: e.message })));
+  runs.push(participant(i, accounts[i]).catch((e) => ({ finished: false, reason: e.message })));
   if (RAMP_MS) await new Promise((r) => setTimeout(r, RAMP_MS));
 }
 const results = await Promise.all(runs);

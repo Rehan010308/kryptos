@@ -235,7 +235,7 @@ function CaseFile() {
 /* ----------------------------------------------------------- how it works */
 function HowItWorks() {
   const steps = [
-    { t: 'Open the site and play', b: 'No sign-in, no account, no registration form, no Team ID and no PIN. The trail is open the moment the page loads.' },
+    { t: 'Open the site and play', b: 'No sign-in, no account and no registration form. The trail is open the moment the page loads.' },
     { t: 'Work the evidence', b: 'Five stages, in order: a riddle, a recovered screen recording, a message, our own Speakers page, and a confession. Each one hands you something the next one needs.' },
     { t: 'Keep what you find', b: 'Everything you recover is pinned to your evidence board. The last door asks you to count something you picked up three stages earlier.' },
     { t: 'Bring the idea home', b: 'Progress is kept in this browser, so you can close the tab and come back. Finish all five and the Curator tells you what you actually found.' },
@@ -421,7 +421,7 @@ function SessionPanel() {
                 phone — the same hour is still running and every stage you have solved is still solved.
               </p>
               <p className="mt-4 max-w-md text-ash">
-                There is no restart. One attempt per team is what makes the leaderboard mean anything.
+                There is no restart. One attempt per player is what makes the leaderboard mean anything.
               </p>
             </>
           ) : (
@@ -498,16 +498,16 @@ function Rules() {
   const { status, live } = useSession();
   const competitionRules = [
     'One hour for all five stages. The clock starts when you press Begin and runs on our servers.',
-    'Play alone or with up to three other people around the same screen.',
+    'This is an individual hunt. One person, one trail.',
     'All five stages must be solved in order. Nothing can be skipped.',
     'Answers are checked on the server. Nothing in the page source is a shortcut.',
     'Capitals, spaces and punctuation never matter in an answer.',
     'Three hints for the whole competition. An organiser writes each one by hand, so you will wait a little.',
-    'One attempt per team. Signing in on another device continues the same attempt.',
+    'One attempt per player. Signing in on another device continues the same attempt.',
     'The final stage asks for a word and a moment, and checks them together.',
   ];
   const openRules = [
-    'No account, no registration and no Team ID. Open the page and play.',
+    'No account and no registration. Open the page and play.',
     'Play alone or with up to three other people around the same screen.',
     'All five stages must be solved in order. Nothing can be skipped.',
     'Every answer is checked against a hash, so reading the page source is no shortcut.',

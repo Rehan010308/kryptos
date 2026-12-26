@@ -276,7 +276,7 @@ export function StartGate({ children }: { children: ReactNode }) {
 function JoinPrompt() {
   const { authed, needsRegistration } = useSession();
   return (
-    <Shell icon={<Wordmark className="text-[0.95rem]" />} title={authed ? (needsRegistration ? 'NAME YOUR TEAM' : 'READY WHEN YOU ARE') : 'SIGN IN TO COMPETE'}>
+    <Shell icon={<Wordmark className="text-[0.95rem]" />} title={authed ? (needsRegistration ? 'TELL US YOUR NAME' : 'READY WHEN YOU ARE') : 'SIGN IN TO COMPETE'}>
       <p className="mt-4 max-w-lg text-[1.02rem] leading-relaxed text-paper/85">
         {authed
           ? 'One more step and the hour begins.'

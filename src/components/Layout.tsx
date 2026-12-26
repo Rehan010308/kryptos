@@ -295,21 +295,13 @@ export function StatusRibbon() {
 export function Footer() {
   return (
     <footer className="relative z-10 border-t border-white/[0.07] bg-void">
-      <div className="mx-auto grid max-w-[86rem] gap-12 px-5 py-20 md:grid-cols-[1.5fr_1fr_1fr] md:px-10">
+      <div className="mx-auto grid max-w-[86rem] gap-12 px-5 py-20 md:grid-cols-[1.5fr_1fr] md:px-10">
         <div>
           <Wordmark className="text-[1.6rem]" />
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-ash">{config.caseNumber} · {config.caseName}. {config.licenseLine}</p>
           <p className="mt-6 text-sm text-ash">
-            Questions during the event: <a className="link" href={`mailto:${config.contactEmail}`}>{config.contactEmail}</a>
+            Organised by <span className="text-paper">{config.organisedBy}</span>
           </p>
-        </div>
-        <div>
-          <h2 className="eyebrow">Organising team</h2>
-          <ul className="mt-5 space-y-2.5 text-sm text-ash">
-            {config.organisingTeam.map((p, i) => (
-              <li key={i}><span className="text-paper">{p.name}</span>, {p.role}</li>
-            ))}
-          </ul>
         </div>
         <div>
           <h2 className="eyebrow">Elsewhere</h2>

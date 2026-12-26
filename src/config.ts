@@ -51,13 +51,8 @@ export const config = {
   /** Fallback launch time, used only until the backend answers. */
   launchAt: '2020-01-01T18:00:00+05:30',
 
-  contactEmail: 'hunt@kryptos.live',
   talksUrl: 'https://www.ted.com/talks',
-  organisingTeam: [
-    { name: '[Organiser name]', role: 'Hunt lead' },
-    { name: '[Organiser name]', role: 'Puzzles and story' },
-    { name: '[Organiser name]', role: 'Web and backend' },
-  ],
+  organisedBy: 'TEDx VIT Vellore Events Team',
   copyrightHolder: 'Crescent',
   licenseLine: 'Five doors, one idea, and nothing to sign in to.',
 

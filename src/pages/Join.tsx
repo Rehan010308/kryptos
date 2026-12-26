@@ -1,7 +1,7 @@
 /**
  * JOINING THE COMPETITION.
  *
- * Three steps, in order: an account, a team name, and the press of a button
+ * Three steps, in order: an account, your name, and the press of a button
  * that starts the hour. They are separate on purpose — nobody should discover
  * that their clock began while they were still typing their name in.
  */
@@ -70,7 +70,7 @@ export default function Join() {
 function Steps({ active }: { active: 1 | 2 | 3 }) {
   const steps = [
     { n: 1, t: 'Create an account', b: 'An email address and a password. This is what lets you sign back in on another device without losing the hour you have already spent.' },
-    { n: 2, t: 'Name your team', b: 'Whatever you want to be called on the leaderboard. It has to be unique, and it cannot be changed afterwards.' },
+    { n: 2, t: 'Give your name', b: 'The name the leaderboard will carry. It has to be unique, and it cannot be changed afterwards.' },
     { n: 3, t: 'Begin', b: 'The clock starts when you press the button, and not a moment before. It runs on our servers for sixty minutes, whatever you do with the tab.' },
   ];
   return (
@@ -117,7 +117,7 @@ function AccountForm() {
   return (
     <section className="panel p-6 md:p-8" aria-labelledby="account-title">
       <div className="flex gap-1 rounded-full border border-line p-1" role="tablist" aria-label="Account">
-        {([['register', 'New team'], ['signin', 'Coming back']] as const).map(([k, label]) => (
+        {([['register', 'New player'], ['signin', 'Coming back']] as const).map(([k, label]) => (
           <button
             key={k}
             type="button"
@@ -204,13 +204,13 @@ function NameForm() {
 
   return (
     <section className="panel p-6 md:p-8" aria-labelledby="name-title">
-      <h2 id="name-title" className="font-display text-[1.7rem] leading-tight">Name your team</h2>
+      <h2 id="name-title" className="font-display text-[1.7rem] leading-tight">Your name</h2>
       <p className="mt-2 text-sm leading-relaxed text-ash">
         This is the name the leaderboard will carry, and the name the organisers will see when you ask them for a hint.
       </p>
       <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
         <label className="block">
-          <span className="mb-2 block eyebrow text-[0.62rem]">Team name</span>
+          <span className="mb-2 block eyebrow text-[0.62rem]">Your name</span>
           <input
             className="field field-lg"
             value={name}
@@ -218,7 +218,7 @@ function NameForm() {
             maxLength={40}
             minLength={2}
             required
-            placeholder="The Lanternbearers"
+            placeholder="Your name"
             autoComplete="off"
           />
           <span className="mt-1.5 block text-xs text-ash">Two to forty characters. It has to be unique.</span>

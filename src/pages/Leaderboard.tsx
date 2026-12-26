@@ -87,7 +87,7 @@ export default function Leaderboard() {
         {data && (
           <dl className="mt-10 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line">
             {([
-              [live ? 'Teams started' : 'Teams in play', data.totalTeams],
+              [live ? 'Players started' : 'Players in play', data.totalTeams],
               [live ? 'Still playing' : 'On the trail', running.length],
               ['Brought it home', data.finishedTeams],
             ] as [string, number][]).map(([k, v]) => (
@@ -106,7 +106,7 @@ export default function Leaderboard() {
           <>
             {finishers.length === 0 && running.length === 0 ? (
               <div className="mt-12 rounded-2xl border border-dashed border-line p-10 text-center">
-                <p className="text-lg font-semibold">No team has crossed the bridge yet.</p>
+                <p className="text-lg font-semibold">Nobody has crossed the bridge yet.</p>
                 <p className="mt-2 text-ash">The first solve will appear here within {config.leaderboardRefreshSeconds} seconds.</p>
               </div>
             ) : null}
@@ -149,7 +149,7 @@ export default function Leaderboard() {
 
             {notStarted > 0 && !showAll && (
               <button type="button" className="mt-6 text-sm text-ash underline underline-offset-4 hover:text-paper" onClick={() => setShowAll(true)}>
-                {notStarted} {notStarted === 1 ? 'team is' : 'teams are'} still at the bridge. Show everyone.
+                {notStarted} {notStarted === 1 ? 'player is' : 'players are'} still at the bridge. Show everyone.
               </button>
             )}
           </>

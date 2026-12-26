@@ -293,7 +293,7 @@ export function HintPanel({ stage, className }: { stage: number; className?: str
       <div className="flex items-center gap-2 text-sm font-semibold">
         <Lightbulb size={16} className="text-signal" /> Hints
       </div>
-      {hints.length === 0 && <p className="mt-2 text-sm text-ash">No hints released for this stage yet. Hints reach every team at the same moment, and you never need one to solve a stage.</p>}
+      {hints.length === 0 && <p className="mt-2 text-sm text-ash">No hints released for this stage yet. Hints reach every player at the same moment, and you never need one to solve a stage.</p>}
       <ol className="mt-3 space-y-3">
         {hints.map((h) => (
           <motion.li key={h.level} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex gap-3">

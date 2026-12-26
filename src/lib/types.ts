@@ -383,3 +383,13 @@ export interface AuditRow {
   details: Record<string, unknown>;
   created_at: string;
 }
+
+/** What a full reset deleted, as reported by admin_reset_event. */
+export interface ResetCounts {
+  sessions: number;
+  stages: number;
+  answers: number;
+  hints: number;
+  players: number;
+  playersDeleted: boolean;
+}

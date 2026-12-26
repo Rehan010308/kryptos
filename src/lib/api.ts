@@ -1,7 +1,7 @@
 import type {
   AdminHint, AdminOverview, AdminTeam, ApiResult, AuditRow, CuratorCard, EventSettings, HintQueueItem, HintsResult,
   HuntMode, HuntStatus, LeaderboardResult, LiveOverview, LoginResult, LogRow, MeResult, OrganiserIdentity,
-  ParticipantDetail, ParticipantRow, StageContent, StageResult, SubmitResult, TestOptions, TestStateResult,
+  ParticipantDetail, ParticipantRow, ResetCounts, StageContent, StageResult, SubmitResult, TestOptions, TestStateResult,
 } from './types';
 import { accessToken, anonPublicKey, functionsBase } from './supabase';
 
@@ -170,6 +170,19 @@ export const api = {
   organiserGrantTime: (sessionId: string, minutes: number, reason: string) =>
     org<{ session: unknown }>({ action: 'grantTime', sessionId, minutes, reason }, 0),
   organiserSetDuration: (seconds: number) => org<{ settings: EventSettings }>({ action: 'setDuration', seconds }, 0),
+  /**
+   * Takes one attempt off the board for good. `deletePlayer` also removes the
+   * registration, which frees the team name; without it the player keeps their
+   * name and may start a fresh attempt.
+   */
+  organiserRemoveParticipant: (sessionId: string, opts: { deletePlayer?: boolean; reason?: string } = {}) =>
+    org<{ removed: true; name: string | null; playerDeleted: boolean }>(
+      { action: 'removeParticipant', sessionId, deletePlayer: !!opts.deletePlayer, reason: opts.reason ?? '' },
+      0,
+    ),
+  /** Empties the leaderboard. `confirm` must be the event code, typed by hand. */
+  organiserResetEvent: (confirm: string, deletePlayers: boolean) =>
+    org<{ cleared: ResetCounts }>({ action: 'resetEvent', confirm, deletePlayers }, 0),
   organiserAuditLogs: (limit = 150) => org<{ rows: AuditRow[] }>({ action: 'auditLogs', limit }, 0),
 
   /* ------------------------------------------- local testing controls */

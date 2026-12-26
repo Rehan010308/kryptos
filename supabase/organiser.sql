@@ -60,6 +60,13 @@ order by r.created_at;
 
 
 -- 5. BEFORE THE REAL EVENT: CLEAR THE REHEARSAL --------------------------
+-- The control room does this without the SQL editor: Leaderboard -> Clear the
+-- leaderboard -> Clear the board, typing the event code to confirm. That route
+-- keeps the audit log and the participants' accounts, and is the one to use
+-- during an event. Use the block below when you want the harder wipe: the audit
+-- log and the accounts themselves go too, which frees those email addresses to
+-- register again.
+--
 -- Deletes every participant, attempt, answer and hint request, and resets the
 -- audit log. The schema, the organiser roster and the event settings survive.
 --

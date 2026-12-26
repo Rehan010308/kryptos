@@ -14,14 +14,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  AlertTriangle, ArrowUpDown, BellRing, CheckCircle2, ChevronRight, Clock, Download, Hourglass,
-  LogOut, Pause, Play, RefreshCw, Search, Send, ShieldAlert, Square, Timer, Trophy, X, XCircle,
+  AlertTriangle, ArrowUpDown, BellRing, CheckCircle2, ChevronRight, Clock, Download, Eraser, Hourglass,
+  LogOut, Pause, Play, RefreshCw, Search, Send, ShieldAlert, Square, Timer, Trash2, Trophy, X, XCircle,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { signOut } from '../../lib/auth';
 import { LIVE as HAS_SUPABASE, sb } from '../../lib/supabase';
 import type {
   AuditRow, EventSettings, HintQueueItem, HuntMode, LiveOverview, OrganiserIdentity, ParticipantDetail, ParticipantRow,
+  ResetCounts,
 } from '../../lib/types';
 import { clockTime, csv, cx, dateTime, download } from '../../lib/util';
 import { Sigil, Spinner, Wordmark } from '../../components/Brand';
@@ -172,13 +173,13 @@ export default function Dashboard({ who, settings, onSignedOut }: {
         ) : tab === 'overview' ? (
           <Overview overview={overview} participants={participants} onOpen={setOpenSession} />
         ) : tab === 'participants' ? (
-          <Participants rows={participants} onOpen={setOpenSession} allowance={eventSettings.hint_allowance} />
+          <Participants rows={participants} onOpen={setOpenSession} allowance={eventSettings.hint_allowance} onChanged={load} />
         ) : tab === 'hints' ? (
           <HintCentre queue={queue} allowance={eventSettings.hint_allowance} onChanged={load} onOpen={setOpenSession} />
         ) : tab === 'leaderboard' ? (
-          <LeaderboardPanel rows={participants} />
+          <LeaderboardPanel rows={participants} settings={eventSettings} registered={overview.totals.registered} onChanged={load} />
         ) : (
-          <Controls settings={eventSettings} participants={participants} onChanged={load} />
+          <Controls settings={eventSettings} participants={participants} registered={overview.totals.registered} onChanged={load} />
         )}
       </div>
 
@@ -337,7 +338,12 @@ function Overview({ overview, participants, onOpen }: { overview: LiveOverview; 
 
 type SortKey = 'rank' | 'name' | 'stage' | 'remaining' | 'hints' | 'activity';
 
-function Participants({ rows, onOpen, allowance }: { rows: ParticipantRow[]; onOpen: (id: string) => void; allowance: number }) {
+function Participants({ rows, onOpen, allowance, onChanged }: {
+  rows: ParticipantRow[];
+  onOpen: (id: string) => void;
+  allowance: number;
+  onChanged: () => Promise<void>;
+}) {
   const [q, setQ] = useState('');
   const [stage, setStage] = useState<'all' | number>('all');
   const [status, setStatus] = useState<'all' | 'active' | 'completed' | 'expired'>('all');
@@ -438,6 +444,7 @@ function Participants({ rows, onOpen, allowance }: { rows: ParticipantRow[]; onO
                 {header('hints', 'Hints')}
                 {header('activity', 'Last activity')}
                 <th className="px-3 py-2 font-normal"><span className="sr-only">Open</span></th>
+                <th className="px-3 py-2 font-normal"><span className="sr-only">Remove</span></th>
               </tr>
             </thead>
             <tbody>
@@ -463,6 +470,9 @@ function Participants({ rows, onOpen, allowance }: { rows: ParticipantRow[]; onO
                       Open <ChevronRight size={12} />
                     </button>
                   </td>
+                  <td className="px-3 py-2.5 text-right">
+                    <RemoveParticipant row={r} onChanged={onChanged} compact />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -485,6 +495,277 @@ function StatusChip({ status, withinLimit }: { status: string; withinLimit?: boo
     <span className={cx('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[0.68rem]', m.c)}>
       {m.i}{m.t}
     </span>
+  );
+}
+
+/* ------------------------------------------------------ removing people */
+
+/**
+ * Takes one entry off the leaderboard. The attempt and everything under it —
+ * stage progress, answers, hint requests — is deleted on the server; there is
+ * no "hidden but still there" state, because a board that quietly keeps rows
+ * is a board nobody can trust.
+ *
+ * Two outcomes, and the difference matters during an event:
+ *   · keep the name — the attempt goes, the registration stays, and they can
+ *     start a fresh hour. This is what you want for a false start.
+ *   · delete the name too — the registration goes as well, freeing the team
+ *     name. This is what you want for a test run or a duplicate.
+ */
+function RemoveParticipant({ row, onChanged, compact }: {
+  row: ParticipantRow;
+  onChanged: () => Promise<void>;
+  compact?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [deletePlayer, setDeletePlayer] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+
+  const close = () => { if (!busy) { setOpen(false); setNote(null); } };
+
+  const remove = async () => {
+    setBusy(true);
+    const r = await api.organiserRemoveParticipant(row.sessionId, { deletePlayer, reason });
+    setBusy(false);
+    if (!r.ok) { setNote(r.message); return; }
+    setOpen(false);
+    setNote(null);
+    setReason('');
+    await onChanged();
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={`Remove ${row.name} from the leaderboard`}
+        title={`Remove ${row.name}`}
+        className={cx(
+          'inline-flex items-center gap-1.5 rounded-lg text-ash transition-colors hover:text-refuse',
+          compact ? 'h-7 w-7 justify-center' : 'px-2 py-1 text-xs',
+        )}
+      >
+        <Trash2 size={13} />
+        {!compact && <span>Remove</span>}
+      </button>
+
+      <Modal open={open} onClose={close} label="Remove participant">
+        <div className="pr-10">
+          <h2 className="font-display text-[1.6rem] leading-tight">Remove {row.name}?</h2>
+          <p className="mt-3 text-[0.9rem] leading-snug text-paper/80">
+            Their attempt is deleted along with every stage they solved, every answer they sent and every hint they were
+            given. The leaderboard re-ranks itself without them. This cannot be undone — only the audit log will remember
+            it happened.
+          </p>
+
+          <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line-soft bg-line-soft">
+            {([
+              ['Status', row.status === 'completed' ? (row.withinLimit ? 'Completed' : 'Late finish') : row.status === 'expired' ? 'Time expired' : 'Active'],
+              ['Rank', row.rank ? `#${row.rank}` : '—'],
+              ['Stage', row.status === 'completed' ? 'Finished' : String(Math.min(5, row.currentStage)).padStart(2, '0')],
+              ['Hints used', String(row.hintsUsed)],
+            ] as [string, string][]).map(([k, v]) => (
+              <div key={k} className="bg-void/70 px-3.5 py-2.5">
+                <dt className="eyebrow text-[0.54rem]">{k}</dt>
+                <dd className="mt-1 font-mono text-[0.8rem] text-paper">{v}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-line-soft px-3.5 py-3">
+            <input
+              type="checkbox"
+              checked={deletePlayer}
+              onChange={(e) => setDeletePlayer(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-signal"
+              disabled={busy}
+            />
+            <span className="text-[0.86rem] leading-snug">
+              <span className="font-semibold">Delete the registered name too</span>
+              <span className="mt-0.5 block text-ash">
+                {deletePlayer
+                  ? `“${row.name}” is freed for somebody else to claim. Their account stays, and signing in asks them to register again.`
+                  : `“${row.name}” stays registered and can start a fresh attempt. Leave this off for a false start; turn it on for a test run.`}
+              </span>
+            </span>
+          </label>
+
+          <label className="mt-3 block">
+            <span className="mb-2 block eyebrow text-[0.6rem]">Reason (optional, goes in the log)</span>
+            <input
+              className="field"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={300}
+              placeholder="Test run before the event"
+              disabled={busy}
+            />
+          </label>
+
+          {note && <p className="mt-4 rounded-xl border border-refuse/40 bg-refuse/[0.07] p-3 text-sm" role="alert">{note}</p>}
+
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <button type="button" className="btn btn-primary min-h-10 px-4 py-2 text-sm" onClick={() => void remove()} disabled={busy}>
+              {busy ? <Spinner label="Removing" /> : <><Trash2 size={14} /> Yes, remove {row.name}</>}
+            </button>
+            <button type="button" className="btn btn-ghost min-h-10 px-4 py-2 text-sm" onClick={close} disabled={busy}>Cancel</button>
+          </div>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+/**
+ * The pre-event wipe. Everything the leaderboard is built from goes; the event
+ * settings, the organiser accounts and the audit log stay, so the competition
+ * is ready to run rather than half-configured.
+ *
+ * Guarded by typing the event code — not as a password (the caller is already a
+ * confirmed organiser) but so this cannot happen by a mis-click while people
+ * are playing. The server checks the same thing again.
+ */
+function ClearBoard({ settings, rows, registered, onChanged }: {
+  settings: EventSettings;
+  rows: ParticipantRow[];
+  registered: number;
+  onChanged: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [deletePlayers, setDeletePlayers] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [done, setDone] = useState<ResetCounts | null>(null);
+
+  const active = rows.filter((r) => r.status === 'active').length;
+  const nothingToDo = rows.length === 0 && registered === 0;
+  const matched = confirm.trim().toUpperCase() === settings.event_code.toUpperCase();
+
+  const reset = async () => {
+    setBusy(true);
+    const r = await api.organiserResetEvent(confirm.trim(), deletePlayers);
+    setBusy(false);
+    if (!r.ok) { setNote(r.message); return; }
+    setNote(null);
+    setConfirm('');
+    setDone(r.cleared);
+    setOpen(false);
+    await onChanged();
+  };
+
+  return (
+    <Card
+      title="Clear the leaderboard"
+      className="border-refuse/30"
+      actions={
+        <span className="inline-flex items-center gap-1.5 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-refuse">
+          <AlertTriangle size={12} /> Destructive
+        </span>
+      }
+    >
+      <p className="mb-4 flex items-start gap-2 text-[0.84rem] leading-snug text-ash">
+        <ShieldAlert size={15} className="mt-0.5 shrink-0 text-refuse" />
+        Deletes every attempt in the competition, so the board starts the event empty. Stage progress, answers and hint
+        requests go with them. The event mode, the competition length, the organiser accounts and the audit log are kept.
+        Export the results first if this is the end of an event rather than the start of one.
+      </p>
+
+      <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line-soft bg-line-soft sm:grid-cols-4">
+        {([
+          ['Attempts', String(rows.length)],
+          ['Finishers', String(rows.filter((r) => r.status === 'completed').length)],
+          ['Still playing', String(active)],
+          ['Registered names', String(registered)],
+        ] as [string, string][]).map(([k, v]) => (
+          <div key={k} className="bg-void/70 px-3.5 py-2.5">
+            <dt className="eyebrow text-[0.54rem]">{k}</dt>
+            <dd className="mt-1 font-mono text-[0.95rem] text-paper tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {done && (
+        <p className="mb-4 rounded-xl border border-line bg-void/60 p-3 text-sm">
+          Board cleared: {done.sessions} attempt{done.sessions === 1 ? '' : 's'}, {done.answers} answer
+          {done.answers === 1 ? '' : 's'} and {done.hints} hint request{done.hints === 1 ? '' : 's'} deleted
+          {done.playersDeleted ? `, along with ${done.players} registered name${done.players === 1 ? '' : 's'}` : ', registrations kept'}.
+        </p>
+      )}
+
+      <button
+        type="button"
+        className="btn btn-ghost min-h-10 px-4 py-2 text-sm"
+        onClick={() => { setOpen(true); setDone(null); }}
+        disabled={nothingToDo}
+      >
+        <Eraser size={14} /> {nothingToDo ? 'The board is already empty' : 'Clear the board'}
+      </button>
+
+      <Modal open={open} onClose={() => { if (!busy) { setOpen(false); setNote(null); } }} label="Clear the leaderboard">
+        <div className="pr-10">
+          <h2 className="font-display text-[1.6rem] leading-tight">Empty the whole board?</h2>
+          <p className="mt-3 text-[0.9rem] leading-snug text-paper/80">
+            {rows.length} attempt{rows.length === 1 ? '' : 's'} will be deleted, and everything recorded under them.
+            There is no undo.
+          </p>
+
+          {active > 0 && (
+            <p className="mt-4 flex items-start gap-2 rounded-xl border border-refuse/45 bg-refuse/[0.07] p-3.5 text-[0.86rem] leading-snug" role="alert">
+              <AlertTriangle size={15} className="mt-0.5 shrink-0 text-refuse" />
+              <span>
+                <span className="font-semibold">{active} {active === 1 ? 'person is' : 'people are'} playing right now.</span>{' '}
+                Clearing the board ends their attempt and takes their progress with it. If the event has started, this is
+                almost certainly not what you want.
+              </span>
+            </p>
+          )}
+
+          <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-line-soft px-3.5 py-3">
+            <input
+              type="checkbox"
+              checked={deletePlayers}
+              onChange={(e) => setDeletePlayers(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-signal"
+              disabled={busy}
+            />
+            <span className="text-[0.86rem] leading-snug">
+              <span className="font-semibold">Delete the {registered} registered name{registered === 1 ? '' : 's'} too</span>
+              <span className="mt-0.5 block text-ash">
+                {deletePlayers
+                  ? 'A completely clean slate: every team name is freed, and everybody registers again when they arrive. This is the usual choice before an event.'
+                  : 'Names stay claimed and everybody keeps their team; only the attempts are deleted, so they can all start a fresh hour.'}
+              </span>
+            </span>
+          </label>
+
+          <label className="mt-4 block">
+            <span className="mb-2 block eyebrow text-[0.6rem]">Type {settings.event_code} to confirm</span>
+            <input
+              className="field font-mono tracking-[0.1em]"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder={settings.event_code}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={busy}
+            />
+          </label>
+
+          {note && <p className="mt-4 rounded-xl border border-refuse/40 bg-refuse/[0.07] p-3 text-sm" role="alert">{note}</p>}
+
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <button type="button" className="btn btn-primary min-h-10 px-4 py-2 text-sm" onClick={() => void reset()} disabled={busy || !matched}>
+              {busy ? <Spinner label="Clearing" /> : <><Eraser size={14} /> Yes, clear the board</>}
+            </button>
+            <button type="button" className="btn btn-ghost min-h-10 px-4 py-2 text-sm" onClick={() => { setOpen(false); setNote(null); }} disabled={busy}>Cancel</button>
+          </div>
+        </div>
+      </Modal>
+    </Card>
   );
 }
 
@@ -708,7 +989,12 @@ function HintRequestCard({ item, allowance, onChanged, onOpen }: {
 
 /* ------------------------------------------------------------ leaderboard */
 
-function LeaderboardPanel({ rows }: { rows: ParticipantRow[] }) {
+function LeaderboardPanel({ rows, settings, registered, onChanged }: {
+  rows: ParticipantRow[];
+  settings: EventSettings;
+  registered: number;
+  onChanged: () => Promise<void>;
+}) {
   const finishers = rows.filter((r) => r.status === 'completed');
   const others = rows.filter((r) => r.status !== 'completed');
 
@@ -767,6 +1053,7 @@ function LeaderboardPanel({ rows }: { rows: ParticipantRow[] }) {
                   <th className="px-3 py-2 font-normal">Hints</th>
                   <th className="px-3 py-2 font-normal">Finished at</th>
                   <th className="px-3 py-2 font-normal">Status</th>
+                  <th className="px-3 py-2 font-normal"><span className="sr-only">Remove</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -785,6 +1072,7 @@ function LeaderboardPanel({ rows }: { rows: ParticipantRow[] }) {
                     <td className="px-3 py-2.5 font-mono text-xs tabular-nums">{r.hintsUsed}</td>
                     <td className="px-3 py-2.5 font-mono text-xs text-ash">{dateTime(r.completedAt)}</td>
                     <td className="px-3 py-2.5"><StatusChip status="completed" withinLimit={r.withinLimit} /></td>
+                    <td className="px-3 py-2.5 text-right"><RemoveParticipant row={r} onChanged={onChanged} compact /></td>
                   </tr>
                 ))}
               </tbody>
@@ -804,21 +1092,25 @@ function LeaderboardPanel({ rows }: { rows: ParticipantRow[] }) {
                 <span className="flex shrink-0 items-center gap-2.5">
                   <span className="font-mono text-xs text-ash">St {String(Math.min(5, r.currentStage)).padStart(2, '0')}</span>
                   <StatusChip status={r.status} />
+                  <RemoveParticipant row={r} onChanged={onChanged} compact />
                 </span>
               </li>
             ))}
           </ul>
         )}
       </Card>
+
+      <ClearBoard settings={settings} rows={rows} registered={registered} onChanged={onChanged} />
     </div>
   );
 }
 
 /* --------------------------------------------------------- event controls */
 
-function Controls({ settings, participants, onChanged }: {
+function Controls({ settings, participants, registered, onChanged }: {
   settings: EventSettings;
   participants: ParticipantRow[];
+  registered: number;
   onChanged: () => Promise<void>;
 }) {
   const [busy, setBusy] = useState(false);
@@ -918,6 +1210,13 @@ function Controls({ settings, participants, onChanged }: {
       </Card>
 
       <TimeOverride participants={participants} onChanged={async () => { await onChanged(); await loadAudit(); }} />
+
+      <ClearBoard
+        settings={settings}
+        rows={participants}
+        registered={registered}
+        onChanged={async () => { await onChanged(); await loadAudit(); }}
+      />
 
       <Card title="Audit log" actions={<button type="button" className="btn btn-quiet px-2 text-xs" onClick={() => void loadAudit()}><RefreshCw size={12} /> Reload</button>}>
         <p className="mb-4 text-[0.84rem] text-ash">Every organiser action that changes participant data, and every stage solved.</p>

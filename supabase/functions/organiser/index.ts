@@ -290,6 +290,55 @@ Deno.serve(async (req: Request) => {
       return ok(req, { rows: data ?? [], updatedAt: nowIso() });
     }
 
+    /* -------------------------------------------- remove one participant */
+    if (action === 'removeParticipant') {
+      const sessionId = String(body.sessionId ?? '');
+      const deletePlayer = body.deletePlayer === true;
+      const reason = String(body.reason ?? '').trim().slice(0, 300);
+
+      const { data, error } = await db.rpc('admin_remove_session', {
+        p_session: sessionId,
+        p_delete_player: deletePlayer,
+      });
+      if (error) {
+        console.error('admin_remove_session failed', error);
+        return fail(req, 'SERVER', 'The removal did not go through. Nothing was deleted. Try again.');
+      }
+      const result = (data ?? {}) as { removed?: boolean; name?: string; previousStatus?: string };
+      if (!result.removed) return fail(req, 'NOT_FOUND', 'No such participant — somebody may have removed them already.');
+
+      await audit(db, who.id, 'participant.removed', sessionId, {
+        name: result.name,
+        previousStatus: result.previousStatus,
+        playerDeleted: deletePlayer,
+        reason,
+      });
+      return ok(req, { removed: true, name: result.name ?? null, playerDeleted: deletePlayer });
+    }
+
+    /* -------------------------------------------------- clear everything */
+    if (action === 'resetEvent') {
+      // Typing the event code is the guard. It is not a password — the caller
+      // is already a confirmed organiser — it is there so this cannot happen
+      // by a mis-click during an event.
+      const confirm = String(body.confirm ?? '').trim().toUpperCase();
+      if (confirm !== set.event_code.toUpperCase()) {
+        return fail(req, 'BAD_CONFIRM', `Type ${set.event_code} to confirm. Nothing was deleted.`);
+      }
+      const deletePlayers = body.deletePlayers === true;
+
+      // The function returns what it deleted, which is what goes in the log.
+      const { data, error } = await db.rpc('admin_reset_event', { p_delete_players: deletePlayers });
+      if (error) {
+        console.error('admin_reset_event failed', error);
+        return fail(req, 'SERVER', 'The reset did not go through. Nothing was deleted. Try again.');
+      }
+      const cleared = (data ?? {}) as Record<string, unknown>;
+
+      await audit(db, who.id, 'event.reset', null, { ...cleared, mode: set.mode });
+      return ok(req, { cleared });
+    }
+
     /* -------------------------------------------------------- event status */
     if (action === 'setEventMode') {
       const mode = String(body.mode ?? '');

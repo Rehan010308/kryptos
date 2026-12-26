@@ -462,8 +462,12 @@ the starts out.
 - [ ] **Two organiser accounts exist**, and the second person has signed in once
       and seen the dashboard. One person answering hints for sixty participants
       while also running an event is too few.
-- [ ] **The rehearsal data is cleared** — section 5 of `supabase/organiser.sql`,
-      if you tested on the real project.
+- [ ] **The rehearsal data is cleared** — control room → **Leaderboard** →
+      **Clear the leaderboard** → **Clear the board**, if you tested on the real
+      project. It asks you to type the event code first, and offers to delete the
+      registered team names along with the attempts; for a clean start before an
+      event, leave that ticked. Section 5 of `supabase/organiser.sql` does the
+      same thing from the SQL editor and also deletes the participants' accounts.
 - [ ] **One complete play-through on the real project**, by a person, on a phone.
 - [ ] **The participants know the URL** and that they need an email address and
       a password. For an online event, send this in advance — the single most
@@ -499,6 +503,14 @@ finished inside their original hour.
 If something goes wrong for *everybody*, set the event to **PAUSED**. That
 refuses new answers immediately. Note that it does **not** stop the clocks that
 are already running, so follow it with time grants once you are live again.
+
+To take an entry off the board — a test run somebody left behind, a false start,
+a duplicate — press the bin icon beside their row on **Participants** or
+**Leaderboard**. It deletes the attempt and everything recorded under it, asks
+whether to free their team name as well, and writes the removal to the audit log.
+Removing the attempt but keeping the name lets that person start a fresh hour;
+that is the right choice for a false start. There is no undo, so export the
+results from the **Leaderboard** tab first if the event is already over.
 
 ---
 
